@@ -47,8 +47,10 @@ struct PropertyProcessor: PropertyProcessing, Sendable {
             try await notesService.addListingsToTop(addedListings)
         }
 
-        let cleanedBody = NotesTextTransformer.removeHandledMLSNumbers(from: newMLSBody, handled: handled)
-        try await notesService.replaceNewMLSBody(cleanedBody)
+        if !handled.isEmpty {
+            let cleanedBody = NotesTextTransformer.removeHandledMLSNumbers(from: newMLSBody, handled: handled)
+            try await notesService.replaceNewMLSBody(cleanedBody)
+        }
 
         return summary
     }
