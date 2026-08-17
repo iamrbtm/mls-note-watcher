@@ -116,6 +116,29 @@ final class NotesServiceTests: XCTestCase {
         XCTAssertEqual(writer.insertions[0].listings, [.fixture()])
     }
 
+    func testNativeUIAutomationVerifiesReadinessBeforeResettingFormattingValidationNote() async {
+        let runner = FakeAppleScriptRunner(responses: [
+            "resetValidationNote:MLS Note Watcher Formatting Validation": "validation-id"
+        ])
+        let writer = FakeNativeNotesWriter(readinessError: NotesServiceError.accessibilityPermissionRequired)
+        let service = NotesService(
+            scriptRunner: runner,
+            writingMode: .nativeUIAutomation,
+            nativeWriter: writer
+        )
+
+        do {
+            try await service.writeFormattingValidationNote()
+            XCTFail("Expected Accessibility permission error")
+        } catch NotesServiceError.accessibilityPermissionRequired {
+            XCTAssertEqual(writer.verifyWriteReadinessCallCount, 1)
+            XCTAssertTrue(runner.commands.isEmpty)
+            XCTAssertTrue(writer.insertions.isEmpty)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
     func testNativeFormattingRequiredModeRejectsFormattingValidationNote() async {
         let runner = FakeAppleScriptRunner(responses: [:])
         let service = NotesService(scriptRunner: runner, writingMode: .nativeFormattingRequired)
@@ -157,9 +180,20 @@ private final class FakeNativeNotesWriter: NativeNotesWriting, @unchecked Sendab
         let listings: [PropertyListing]
     }
 
+    private let readinessError: Error?
+    private(set) var verifyWriteReadinessCallCount = 0
     private(set) var insertions: [Insertion] = []
 
-    func verifyWriteReadiness() async throws {}
+    init(readinessError: Error? = nil) {
+        self.readinessError = readinessError
+    }
+
+    func verifyWriteReadiness() async throws {
+        verifyWriteReadinessCallCount += 1
+        if let readinessError {
+            throw readinessError
+        }
+    }
 
     func prependListings(_ listings: [PropertyListing], toNoteTitled title: String) async throws {
         insertions.append(Insertion(title: title, listings: listings))

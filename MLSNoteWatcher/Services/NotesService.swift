@@ -137,8 +137,13 @@ final class NotesService: NotesServicing {
     }
 
     func writeFormattingValidationNote() async throws {
-        guard supportsListingWrites else {
+        switch writingMode {
+        case .nativeFormattingRequired:
             throw NotesServiceError.nativeFormattingNotVerified
+        case .nativeUIAutomation:
+            try await nativeWriter.verifyWriteReadiness()
+        case .htmlBodyFallback:
+            break
         }
 
         let noteID = try await scriptRunner.run(.resetValidationNote(title: Self.formattingValidationTitle))
