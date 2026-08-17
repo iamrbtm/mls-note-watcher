@@ -35,6 +35,7 @@
 		100000000000000000000309 /* SettingsViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000409 /* SettingsViewModelTests.swift */; };
 		10000000000000000000030A /* NotesServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000040A /* NotesServiceTests.swift */; };
 		10000000000000000000030B /* MainViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000040B /* MainViewModelTests.swift */; };
+		10000000000000000000030C /* NotesNativeUIWriterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000040C /* NotesNativeUIWriterTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -77,6 +78,7 @@
 		100000000000000000000409 /* SettingsViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModelTests.swift; sourceTree = "<group>"; };
 		10000000000000000000040A /* NotesServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesServiceTests.swift; sourceTree = "<group>"; };
 		10000000000000000000040B /* MainViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewModelTests.swift; sourceTree = "<group>"; };
+		10000000000000000000040C /* NotesNativeUIWriterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesNativeUIWriterTests.swift; sourceTree = "<group>"; };
 		100000000000000000000801 /* MLS Note Watcher.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "MLS Note Watcher.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		100000000000000000000802 /* MLSNoteWatcherTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MLSNoteWatcherTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -133,6 +135,7 @@
 				100000000000000000000409 /* SettingsViewModelTests.swift */,
 				10000000000000000000040B /* MainViewModelTests.swift */,
 				10000000000000000000040A /* NotesServiceTests.swift */,
+				10000000000000000000040C /* NotesNativeUIWriterTests.swift */,
 				100000000000000000000405 /* NotesTransformationTests.swift */,
 				100000000000000000000406 /* PropertyProcessorTests.swift */,
 			);
@@ -347,6 +350,7 @@
 				100000000000000000000309 /* SettingsViewModelTests.swift in Sources */,
 				10000000000000000000030B /* MainViewModelTests.swift in Sources */,
 				10000000000000000000030A /* NotesServiceTests.swift in Sources */,
+				10000000000000000000030C /* NotesNativeUIWriterTests.swift in Sources */,
 				100000000000000000000305 /* NotesTransformationTests.swift in Sources */,
 				100000000000000000000306 /* PropertyProcessorTests.swift in Sources */,
 			);

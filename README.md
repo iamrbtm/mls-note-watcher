@@ -69,9 +69,9 @@ In this Codex sandbox, the test command requires unsandboxed execution because m
 1. Build/open the application.
 2. Add the Apify token in Settings.
 3. Grant Apple Notes automation permission when macOS prompts.
-4. Grant Accessibility permission for MLS Note Watcher in System Settings > Privacy & Security > Accessibility.
+4. Run `Check Setup`; if macOS prompts for Accessibility, enable MLS Note Watcher in System Settings > Privacy & Security > Accessibility.
 5. Confirm the two required notes exist uniquely.
-6. Run `Check Setup`.
+6. Run `Check Setup` again and confirm all setup rows pass.
 7. Add a test MLS number to `NEW MLS Numbers`.
 8. Click `Process New Houses`.
 
@@ -97,7 +97,7 @@ The supported-AppleScript implementation still includes an HTML-body fallback fo
 ## Troubleshooting
 
 - Apple Notes permission denied: grant automation permission for MLS Note Watcher in macOS Privacy & Security settings, then run `Check Setup` again.
-- Accessibility permission denied: grant Accessibility permission for MLS Note Watcher in System Settings > Privacy & Security > Accessibility, quit and reopen the app, then run `Check Setup` again.
+- Accessibility permission denied: `Check Setup` should trigger the macOS prompt. Enable MLS Note Watcher in System Settings > Privacy & Security > Accessibility, quit and reopen the app, then run `Check Setup` again.
 - Duplicate note names: rename duplicates so exactly one note is named `NEW MLS Numbers` and exactly one note is named `Houses we like`.
 - Missing Apify token: open Settings, save the token, and use `Test Connection`.
 - Apify authentication failure: update the token in Settings.

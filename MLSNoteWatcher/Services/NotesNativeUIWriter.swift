@@ -7,22 +7,37 @@ protocol NativeNotesWriting: Sendable {
     func prependListings(_ listings: [PropertyListing], toNoteTitled title: String) async throws
 }
 
+protocol AccessibilityTrustChecking: Sendable {
+    func isProcessTrusted(requestPrompt: Bool) -> Bool
+}
+
+struct SystemAccessibilityTrustChecker: AccessibilityTrustChecking {
+    func isProcessTrusted(requestPrompt: Bool) -> Bool {
+        let options = ["AXTrustedCheckOptionPrompt": requestPrompt] as CFDictionary
+        return AXIsProcessTrustedWithOptions(options)
+    }
+}
+
 final class AXNativeNotesWriter: NativeNotesWriting, @unchecked Sendable {
     private let scriptRunner: AppleScriptRunning
+    private let accessibilityTrustChecker: AccessibilityTrustChecking
     private let delay: (TimeInterval) async -> Void
 
     init(
         scriptRunner: AppleScriptRunning = NSAppleScriptRunner(),
+        accessibilityTrustChecker: AccessibilityTrustChecking = SystemAccessibilityTrustChecker(),
         delay: @escaping (TimeInterval) async -> Void = { seconds in
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
         }
     ) {
         self.scriptRunner = scriptRunner
+        self.accessibilityTrustChecker = accessibilityTrustChecker
         self.delay = delay
     }
 
     func verifyWriteReadiness() async throws {
-        guard AXIsProcessTrusted() else {
+        guard accessibilityTrustChecker.isProcessTrusted(requestPrompt: false) else {
+            _ = accessibilityTrustChecker.isProcessTrusted(requestPrompt: true)
             throw NotesServiceError.accessibilityPermissionRequired
         }
     }

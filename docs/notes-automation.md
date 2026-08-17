@@ -114,7 +114,7 @@ Implemented production path:
 
 Next validation path:
 
-1. Run `Check Setup` from the built app and confirm `Notes formatting` reports `Write enabled`.
+1. Run `Check Setup` from the built app and confirm `Notes formatting` reports `Write enabled`; if Accessibility permission is missing, the app now requests the macOS prompt before failing that row.
 2. Run one controlled end-to-end pass with a known test MLS number in `NEW MLS Numbers`.
-3. Visually confirm the inserted real-note entry is below the note title, is a native checklist item, and the visible `MLS <number>` text opens the direct Realtracs URL.
+3. Visually confirm the inserted real-note entry is below the note title and is a native checklist item. The first validation note, `MLS Note Watcher Formatting Validation 2026-08-17 1045`, was user-confirmed to open the direct Realtracs URL from the visible `MLS 3260120` text.
 4. Confirm older entries no longer show `NEW`, and existing checked/unchecked items plus existing links in `Houses we like` remain intact.
