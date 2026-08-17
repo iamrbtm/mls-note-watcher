@@ -86,6 +86,7 @@ Temporary notes used:
 - `MLS Note Watcher HTML Paste Test 2026-08-17 0027`
 - `MLS Note Watcher UI New Note HTML Test 2026-08-17 0029`
 - `MLS Note Watcher UI Checklist Test 2026-08-17 0030`
+- `MLS Note Watcher RTF Link Test 2026-08-17 0034`
 
 Observed limitations:
 
@@ -97,12 +98,13 @@ Observed limitations:
 - Creating a new note through `File > New Note` gave more reliable editor focus than `make new note` plus `show`.
 - Pasting a rich HTML payload through the macOS pasteboard into a UI-created note produced underlined `MLS 3260120`, but the Notes `body` still did not expose an `href`.
 - A read-only scan of the local Notes database files found the temporary note title and MLS text, but did not find the Realtracs URL. This is evidence against treating the underlined text as a verified working link.
+- Pasting RTF generated from `NSAttributedString` with a native `.link` attribute preserved Unicode text correctly, but still did not expose an `href` in Notes `body` and did not leave the Realtracs URL visible in a read-only database string scan.
 - Temporary validation notes were deleted from active folders after testing; deleted copies may remain in Notes' `Recently Deleted` folder.
 
 Next investigation path:
 
 1. Prefer UI-created temporary notes for editor focus tests.
-2. Paste Unicode text through the pasteboard; include HTML charset metadata or use RTF/attributed-string pasteboard data if testing rich paste again.
+2. Paste Unicode text through the pasteboard if continuing UI tests; RTF/attributed-string paste preserved Unicode but still did not verify link storage.
 3. Use deterministic keyboard selection only after confirming cursor placement in the temporary note.
 4. Verify native checklist state from the visible Notes UI, not only from the `body` HTML.
 5. Verify the Realtracs link by clicking/tapping the visible `MLS <number>` text in the temporary note or by another source of truth that proves the URL is stored.
