@@ -111,12 +111,20 @@ struct MainView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("MLS Note Watcher")
-                .font(.title2)
-                .fontWeight(.semibold)
-            Text("Moves new Realtracs matches from Notes into Houses we like.")
-                .foregroundStyle(.secondary)
+        HStack(spacing: 12) {
+            Image("Logo")
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 44, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("MLS Note Watcher")
+                    .font(.title2)
+                    .fontWeight(.semibold)
+                Text("Moves new Realtracs matches from Notes into Houses we like.")
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
