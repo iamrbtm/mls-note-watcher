@@ -162,6 +162,45 @@ final class MainViewModelTests: XCTestCase {
         XCTAssertFalse(confirmationStore.isConfirmed)
         XCTAssertTrue(viewModel.statusMessage.contains("Validation note written"))
     }
+
+    func testProcessingIsDisabledWhileValidationNoteIsBeingWritten() async {
+        let validationStarted = expectation(description: "validation note write started")
+        var finishValidationWrite: CheckedContinuation<Void, Never>?
+        let processor = FakeProcessor(summary: ProcessingSummary(added: 1, existing: 0, unresolved: 0, failed: 0))
+        let notesService = FakeSetupNotesService(
+            newMLSBody: "3171067",
+            housesBody: "MLS 3260120",
+            supportsListingWrites: true,
+            listingWriteError: nil,
+            formattingValidationWriteDelay: {
+                validationStarted.fulfill()
+                await withCheckedContinuation { continuation in
+                    finishValidationWrite = continuation
+                }
+            }
+        )
+        let viewModel = MainViewModel(
+            credentialStore: FakeCredentialStore(token: "token-123"),
+            connectionTester: FakeConnectionTester(),
+            notesService: notesService,
+            formattingConfirmationStore: FakeFormattingConfirmationStore(isConfirmed: true),
+            processorFactory: { _, _ in processor }
+        )
+
+        await viewModel.checkSetup()
+        let validationTask = Task { await viewModel.writeValidationNote() }
+        await fulfillment(of: [validationStarted], timeout: 1.0)
+
+        XCTAssertTrue(viewModel.isWorking)
+        XCTAssertFalse(viewModel.canProcess)
+
+        await viewModel.processNewHouses()
+
+        XCTAssertFalse(processor.didProcess)
+
+        finishValidationWrite?.resume()
+        await validationTask.value
+    }
 }
 
 private final class FakeCredentialStore: CredentialStoring {
@@ -201,6 +240,7 @@ private final class FakeSetupNotesService: NotesChecking, @unchecked Sendable {
     private let housesBody: String
     private let listingWriteError: Error?
     private let formattingValidationWriteError: Error?
+    private let formattingValidationWriteDelay: (() async -> Void)?
     private(set) var didWriteFormattingValidationNote = false
     let supportsListingWrites: Bool
 
@@ -209,13 +249,15 @@ private final class FakeSetupNotesService: NotesChecking, @unchecked Sendable {
         housesBody: String,
         supportsListingWrites: Bool,
         listingWriteError: Error?,
-        formattingValidationWriteError: Error? = nil
+        formattingValidationWriteError: Error? = nil,
+        formattingValidationWriteDelay: (() async -> Void)? = nil
     ) {
         self.newMLSBody = newMLSBody
         self.housesBody = housesBody
         self.supportsListingWrites = supportsListingWrites
         self.listingWriteError = listingWriteError
         self.formattingValidationWriteError = formattingValidationWriteError
+        self.formattingValidationWriteDelay = formattingValidationWriteDelay
     }
 
     func checkRequiredNotes() async throws -> RequiredNotes {
@@ -238,6 +280,9 @@ private final class FakeSetupNotesService: NotesChecking, @unchecked Sendable {
 
     func writeFormattingValidationNote() async throws {
         didWriteFormattingValidationNote = true
+        if let formattingValidationWriteDelay {
+            await formattingValidationWriteDelay()
+        }
         if let formattingValidationWriteError {
             throw formattingValidationWriteError
         }

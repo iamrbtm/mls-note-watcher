@@ -44,7 +44,7 @@ final class MainViewModel: ObservableObject {
     @Published private(set) var lastSummary: ProcessingSummary?
 
     var canProcess: Bool {
-        apifyReady && notesReady && notesFormattingReady && notesFormattingConfirmed && !isCheckingSetup && !isProcessing
+        apifyReady && notesReady && notesFormattingReady && notesFormattingConfirmed && !isWorking
     }
 
     var isWorking: Bool {
@@ -150,7 +150,7 @@ final class MainViewModel: ObservableObject {
     }
 
     func processNewHouses() async {
-        guard !isProcessing else { return }
+        guard !isWorking else { return }
 
         guard let token = storedToken() else {
             hasToken = false
