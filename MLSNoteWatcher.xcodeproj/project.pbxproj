@@ -17,12 +17,19 @@
 		100000000000000000000108 /* DuplicateDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000209 /* DuplicateDetector.swift */; };
 		100000000000000000000109 /* ApifyListingDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000020A /* ApifyListingDecoder.swift */; };
 		10000000000000000000010A /* PropertyProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000020B /* PropertyProcessor.swift */; };
+		10000000000000000000010B /* ApifyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000020C /* ApifyService.swift */; };
+		10000000000000000000010C /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000020D /* KeychainService.swift */; };
+		10000000000000000000010D /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000020E /* SettingsViewModel.swift */; };
+		10000000000000000000010E /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000020F /* SettingsView.swift */; };
 		100000000000000000000301 /* MLSParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000401 /* MLSParserTests.swift */; };
 		100000000000000000000302 /* FormattingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000402 /* FormattingTests.swift */; };
 		100000000000000000000303 /* DuplicateDetectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000403 /* DuplicateDetectionTests.swift */; };
 		100000000000000000000304 /* ApifyDecodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000404 /* ApifyDecodingTests.swift */; };
 		100000000000000000000305 /* NotesTransformationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000405 /* NotesTransformationTests.swift */; };
 		100000000000000000000306 /* PropertyProcessorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000406 /* PropertyProcessorTests.swift */; };
+		100000000000000000000307 /* ApifyServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000407 /* ApifyServiceTests.swift */; };
+		100000000000000000000308 /* KeychainServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000408 /* KeychainServiceTests.swift */; };
+		100000000000000000000309 /* SettingsViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000409 /* SettingsViewModelTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -47,12 +54,19 @@
 		100000000000000000000209 /* DuplicateDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuplicateDetector.swift; sourceTree = "<group>"; };
 		10000000000000000000020A /* ApifyListingDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApifyListingDecoder.swift; sourceTree = "<group>"; };
 		10000000000000000000020B /* PropertyProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PropertyProcessor.swift; sourceTree = "<group>"; };
+		10000000000000000000020C /* ApifyService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApifyService.swift; sourceTree = "<group>"; };
+		10000000000000000000020D /* KeychainService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainService.swift; sourceTree = "<group>"; };
+		10000000000000000000020E /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
+		10000000000000000000020F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		100000000000000000000401 /* MLSParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MLSParserTests.swift; sourceTree = "<group>"; };
 		100000000000000000000402 /* FormattingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormattingTests.swift; sourceTree = "<group>"; };
 		100000000000000000000403 /* DuplicateDetectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuplicateDetectionTests.swift; sourceTree = "<group>"; };
 		100000000000000000000404 /* ApifyDecodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApifyDecodingTests.swift; sourceTree = "<group>"; };
 		100000000000000000000405 /* NotesTransformationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesTransformationTests.swift; sourceTree = "<group>"; };
 		100000000000000000000406 /* PropertyProcessorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PropertyProcessorTests.swift; sourceTree = "<group>"; };
+		100000000000000000000407 /* ApifyServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApifyServiceTests.swift; sourceTree = "<group>"; };
+		100000000000000000000408 /* KeychainServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainServiceTests.swift; sourceTree = "<group>"; };
+		100000000000000000000409 /* SettingsViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModelTests.swift; sourceTree = "<group>"; };
 		100000000000000000000801 /* MLS Note Watcher.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "MLS Note Watcher.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		100000000000000000000802 /* MLSNoteWatcherTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MLSNoteWatcherTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -104,6 +118,9 @@
 				100000000000000000000402 /* FormattingTests.swift */,
 				100000000000000000000403 /* DuplicateDetectionTests.swift */,
 				100000000000000000000404 /* ApifyDecodingTests.swift */,
+				100000000000000000000407 /* ApifyServiceTests.swift */,
+				100000000000000000000408 /* KeychainServiceTests.swift */,
+				100000000000000000000409 /* SettingsViewModelTests.swift */,
 				100000000000000000000405 /* NotesTransformationTests.swift */,
 				100000000000000000000406 /* PropertyProcessorTests.swift */,
 			);
@@ -150,6 +167,8 @@
 			children = (
 				100000000000000000000209 /* DuplicateDetector.swift */,
 				10000000000000000000020A /* ApifyListingDecoder.swift */,
+				10000000000000000000020C /* ApifyService.swift */,
+				10000000000000000000020D /* KeychainService.swift */,
 				10000000000000000000020B /* PropertyProcessor.swift */,
 			);
 			path = Services;
@@ -176,6 +195,8 @@
 		100000000000000000000012 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				10000000000000000000020E /* SettingsViewModel.swift */,
+				10000000000000000000020F /* SettingsView.swift */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -288,6 +309,10 @@
 				100000000000000000000108 /* DuplicateDetector.swift in Sources */,
 				100000000000000000000109 /* ApifyListingDecoder.swift in Sources */,
 				10000000000000000000010A /* PropertyProcessor.swift in Sources */,
+				10000000000000000000010B /* ApifyService.swift in Sources */,
+				10000000000000000000010C /* KeychainService.swift in Sources */,
+				10000000000000000000010D /* SettingsViewModel.swift in Sources */,
+				10000000000000000000010E /* SettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -299,6 +324,9 @@
 				100000000000000000000302 /* FormattingTests.swift in Sources */,
 				100000000000000000000303 /* DuplicateDetectionTests.swift in Sources */,
 				100000000000000000000304 /* ApifyDecodingTests.swift in Sources */,
+				100000000000000000000307 /* ApifyServiceTests.swift in Sources */,
+				100000000000000000000308 /* KeychainServiceTests.swift in Sources */,
+				100000000000000000000309 /* SettingsViewModelTests.swift in Sources */,
 				100000000000000000000305 /* NotesTransformationTests.swift in Sources */,
 				100000000000000000000306 /* PropertyProcessorTests.swift in Sources */,
 			);

@@ -7,6 +7,9 @@ struct MLSNoteWatcherApp: App {
             MainView()
         }
         .windowResizability(.contentSize)
+
+        Settings {
+            SettingsView()
+        }
     }
 }
-
