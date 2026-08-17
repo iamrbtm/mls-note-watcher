@@ -81,6 +81,11 @@ Temporary notes used:
 - `MLS Note Watcher UI Test 2026-08-17 0019`
 - `MLS Note Watcher Link Dialog Test 2026-08-17 0020`
 - `MLS Note Watcher CmdK Link Test 2026-08-17 0021`
+- `MLS Note Watcher Focus Probe 2026-08-17 0022`
+- `MLS Note Watcher Paste Probe 2026-08-17 0023`
+- `MLS Note Watcher HTML Paste Test 2026-08-17 0027`
+- `MLS Note Watcher UI New Note HTML Test 2026-08-17 0029`
+- `MLS Note Watcher UI Checklist Test 2026-08-17 0030`
 
 Observed limitations:
 
@@ -88,11 +93,16 @@ Observed limitations:
 - Raw `System Events` `keystroke` input did not preserve the house emoji; future UI scripts should paste Unicode text through the pasteboard instead of typing it.
 - `Format > Checklist` produced list-like HTML when read through the Notes `body` property. The `body` representation alone is not enough evidence that the item is a native checklist with preserved checked state.
 - `Edit > Add Link...` and `Command-K` attempts did not produce an `href` in the returned Notes `body`; focus/selection did not land reliably in the editor.
+- A focus probe showed keystrokes can land in the active note body, but AppleScript-created notes do not reliably focus the desired editing position.
+- Creating a new note through `File > New Note` gave more reliable editor focus than `make new note` plus `show`.
+- Pasting a rich HTML payload through the macOS pasteboard into a UI-created note produced underlined `MLS 3260120`, but the Notes `body` still did not expose an `href`.
+- A read-only scan of the local Notes database files found the temporary note title and MLS text, but did not find the Realtracs URL. This is evidence against treating the underlined text as a verified working link.
+- Temporary validation notes were deleted from active folders after testing; deleted copies may remain in Notes' `Recently Deleted` folder.
 
 Next investigation path:
 
-1. Use a visible, user-observed temporary note session rather than assuming editor focus from AppleScript.
-2. Paste Unicode text through the pasteboard.
+1. Prefer UI-created temporary notes for editor focus tests.
+2. Paste Unicode text through the pasteboard; include HTML charset metadata or use RTF/attributed-string pasteboard data if testing rich paste again.
 3. Use deterministic keyboard selection only after confirming cursor placement in the temporary note.
 4. Verify native checklist state from the visible Notes UI, not only from the `body` HTML.
-5. Verify the Realtracs link by clicking/tapping the visible `MLS <number>` text in the temporary note.
+5. Verify the Realtracs link by clicking/tapping the visible `MLS <number>` text in the temporary note or by another source of truth that proves the URL is stored.
