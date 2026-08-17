@@ -100,3 +100,4 @@ The current supported-AppleScript implementation includes an HTML-body fallback 
 - Unresolved MLS: the app leaves unresolved MLS numbers in `NEW MLS Numbers`.
 - Network failure: failed MLS numbers remain in `NEW MLS Numbers`.
 - Hyperlink/checklist validation failure: do not run against the real shared note until the native Notes formatting gate in `docs/notes-automation.md` is resolved.
+- `Notes formatting` says `Verification required` after `Check Setup`: this is the current production safety gate, not an Apify-token problem. The app has proven it can find/read the required Notes, but it has not proven native Apple Notes checklist items plus hidden Realtracs hyperlinks. Processing remains disabled to avoid rewriting `Houses we like` with degraded formatting.

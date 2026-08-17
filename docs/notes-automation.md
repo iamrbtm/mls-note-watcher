@@ -87,6 +87,7 @@ Temporary notes used:
 - `MLS Note Watcher UI New Note HTML Test 2026-08-17 0029`
 - `MLS Note Watcher UI Checklist Test 2026-08-17 0030`
 - `MLS Note Watcher RTF Link Test 2026-08-17 0034`
+- `MLS Note Watcher Formatting Validation 2026-08-17 1045`
 
 Observed limitations:
 
@@ -99,6 +100,7 @@ Observed limitations:
 - Pasting a rich HTML payload through the macOS pasteboard into a UI-created note produced underlined `MLS 3260120`, but the Notes `body` still did not expose an `href`.
 - A read-only scan of the local Notes database files found the temporary note title and MLS text, but did not find the Realtracs URL. This is evidence against treating the underlined text as a verified working link.
 - Pasting RTF generated from `NSAttributedString` with a native `.link` attribute preserved Unicode text correctly, but still did not expose an `href` in Notes `body` and did not leave the Realtracs URL visible in a read-only database string scan.
+- A visible UI scripting validation created `MLS Note Watcher Formatting Validation 2026-08-17 1045`, used `Format > Checklist` for the house line, and used `Command-K` for `MLS 3260120`. AppleScript readback showed the house line as `<ul><li>...</li></ul>`, but the MLS line returned as plain `<div>MLS 3260120<br></div>` with no `href`. A read-only scan of the Notes store found the temporary note title and MLS text, but did not find `https://www.realtracs.com/listings/7353146`.
 - Temporary validation notes were deleted from active folders after testing; deleted copies may remain in Notes' `Recently Deleted` folder.
 
 Next investigation path:
