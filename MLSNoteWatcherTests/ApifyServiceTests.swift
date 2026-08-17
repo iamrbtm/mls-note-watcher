@@ -20,7 +20,8 @@ final class ApifyServiceTests: XCTestCase {
         XCTAssertEqual(request.url?.scheme, "https")
         XCTAssertEqual(request.url?.host, "api.apify.com")
         XCTAssertEqual(request.url?.path, "/v2/acts/getdataforme~realtracs-discovery-parser-spider/run-sync-get-dataset-items")
-        XCTAssertTrue(request.url?.query?.contains("token=secret-token") == true)
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer secret-token")
+        XCTAssertFalse(request.url?.absoluteString.contains("secret-token") == true)
 
         let body = try XCTUnwrap(request.httpBody)
         let payload = try JSONSerialization.jsonObject(with: body) as? [String: Any]

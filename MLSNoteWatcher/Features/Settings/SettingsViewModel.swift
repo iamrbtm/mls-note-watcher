@@ -114,7 +114,6 @@ struct ApifyUserConnectionTester: ApifyConnectionTesting {
         components.scheme = "https"
         components.host = "api.apify.com"
         components.path = "/v2/users/me"
-        components.queryItems = [URLQueryItem(name: "token", value: apiToken)]
 
         guard let url = components.url else {
             throw ApifyServiceError.invalidRequestURL
@@ -123,6 +122,7 @@ struct ApifyUserConnectionTester: ApifyConnectionTesting {
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("Bearer \(apiToken)", forHTTPHeaderField: "Authorization")
 
         let (_, response) = try await httpClient.data(for: request)
         switch response.statusCode {

@@ -36,7 +36,8 @@ When Notes behavior is uncertain, the app must fail without modifying user notes
 The Realtracs actor is `getdataforme/realtracs-discovery-parser-spider`. Current docs indicate the input key is `Urls` and the synchronous dataset endpoint is:
 
 ```text
-POST https://api.apify.com/v2/acts/getdataforme~realtracs-discovery-parser-spider/run-sync-get-dataset-items?token=<TOKEN>
+POST https://api.apify.com/v2/acts/getdataforme~realtracs-discovery-parser-spider/run-sync-get-dataset-items
+Authorization: Bearer <TOKEN>
 ```
 
 Before production client work, make a token-backed manual request, save a sanitized fixture, and update the decoder for the actual response fields.
@@ -53,4 +54,3 @@ Automated tests cover the pure and orchestrated behavior first:
 - processor mixed-batch behavior
 
 Real Notes and real Apify calls are excluded from unit tests. Integration tests must be manual and documented.
-

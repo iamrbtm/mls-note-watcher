@@ -66,7 +66,6 @@ struct ApifyService: PropertyResolving {
         components.scheme = "https"
         components.host = "api.apify.com"
         components.path = "/v2/acts/getdataforme~realtracs-discovery-parser-spider/run-sync-get-dataset-items"
-        components.queryItems = [URLQueryItem(name: "token", value: apiToken)]
 
         guard let url = components.url else {
             throw ApifyServiceError.invalidRequestURL
@@ -76,6 +75,7 @@ struct ApifyService: PropertyResolving {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("Bearer \(apiToken)", forHTTPHeaderField: "Authorization")
         request.timeoutInterval = 120
         request.httpBody = try JSONEncoder().encode(
             ApifyActorInput(Urls: [realtracsSearchURL(mlsNumber: mlsNumber).absoluteString])

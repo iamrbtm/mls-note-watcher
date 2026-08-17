@@ -22,13 +22,17 @@ Current documented input shape:
 Current documented synchronous dataset endpoint:
 
 ```text
-POST https://api.apify.com/v2/acts/getdataforme~realtracs-discovery-parser-spider/run-sync-get-dataset-items?token=<TOKEN>
+POST https://api.apify.com/v2/acts/getdataforme~realtracs-discovery-parser-spider/run-sync-get-dataset-items
+Authorization: Bearer <TOKEN>
 ```
+
+The Actor-specific examples include the `token` query parameter, but the general Apify API documentation recommends the `Authorization: Bearer <TOKEN>` header because URL query tokens are less secure.
 
 Sources:
 
 - https://apify.com/getdataforme/realtracs-discovery-parser-spider/api/openapi
 - https://apify.com/getdataforme/realtracs-discovery-parser-spider/api
+- https://docs.apify.com/api/v2
 
 Next phase:
 
