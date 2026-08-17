@@ -4,6 +4,7 @@ import SwiftUI
 protocol NotesChecking: NotesServicing {
     var supportsListingWrites: Bool { get }
     func checkRequiredNotes() async throws -> RequiredNotes
+    func verifyListingWriteSupport() async throws
 }
 
 extension NotesService: NotesChecking {}
@@ -58,9 +59,12 @@ final class MainViewModel: ObservableObject {
         defer { isCheckingSetup = false }
 
         var messages: [String] = []
-        notesFormattingReady = notesService.supportsListingWrites
-        if !notesFormattingReady {
-            messages.append("Native Notes checklist/link formatting is not verified.")
+        do {
+            try await notesService.verifyListingWriteSupport()
+            notesFormattingReady = true
+        } catch {
+            notesFormattingReady = false
+            messages.append(error.localizedDescription)
         }
 
         let token = storedToken()

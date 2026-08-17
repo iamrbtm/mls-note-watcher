@@ -23,6 +23,7 @@
 		10000000000000000000010E /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000020F /* SettingsView.swift */; };
 		10000000000000000000010F /* NotesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000210 /* NotesService.swift */; };
 		100000000000000000000110 /* MainViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000211 /* MainViewModel.swift */; };
+		100000000000000000000111 /* NotesNativeUIWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000212 /* NotesNativeUIWriter.swift */; };
 		100000000000000000000301 /* MLSParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000401 /* MLSParserTests.swift */; };
 		100000000000000000000302 /* FormattingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000402 /* FormattingTests.swift */; };
 		100000000000000000000303 /* DuplicateDetectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000403 /* DuplicateDetectionTests.swift */; };
@@ -64,6 +65,7 @@
 		10000000000000000000020F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		100000000000000000000210 /* NotesService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesService.swift; sourceTree = "<group>"; };
 		100000000000000000000211 /* MainViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewModel.swift; sourceTree = "<group>"; };
+		100000000000000000000212 /* NotesNativeUIWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesNativeUIWriter.swift; sourceTree = "<group>"; };
 		100000000000000000000401 /* MLSParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MLSParserTests.swift; sourceTree = "<group>"; };
 		100000000000000000000402 /* FormattingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormattingTests.swift; sourceTree = "<group>"; };
 		100000000000000000000403 /* DuplicateDetectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuplicateDetectionTests.swift; sourceTree = "<group>"; };
@@ -180,6 +182,7 @@
 				10000000000000000000020C /* ApifyService.swift */,
 				10000000000000000000020D /* KeychainService.swift */,
 				100000000000000000000210 /* NotesService.swift */,
+				100000000000000000000212 /* NotesNativeUIWriter.swift */,
 				10000000000000000000020B /* PropertyProcessor.swift */,
 			);
 			path = Services;
@@ -327,6 +330,7 @@
 				10000000000000000000010E /* SettingsView.swift in Sources */,
 				10000000000000000000010F /* NotesService.swift in Sources */,
 				100000000000000000000110 /* MainViewModel.swift in Sources */,
+				100000000000000000000111 /* NotesNativeUIWriter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

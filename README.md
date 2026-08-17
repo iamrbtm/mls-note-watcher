@@ -24,11 +24,12 @@ Implemented and covered by XCTest:
 - Apple Notes exact-title lookup/read/write through supported Apple Events
 - processing orchestration and input cleanup rules
 - main SwiftUI setup check and processing workflow
-- runtime safety gate that disables listing writes until native Notes formatting is verified
+- native Apple Notes UI automation path for inserting checklist listings and applying Realtracs links
+- setup gate that requires Accessibility permission before enabling listing writes
 
 Remaining production gate:
 
-- Apple Notes native checklist entries and text-range Realtracs hyperlinks are not yet proven with supported Apple Events. See `docs/notes-automation.md`.
+- a controlled end-to-end run against the real `Houses we like` note after confirming the app has Apple Notes automation and Accessibility permissions. See `docs/notes-automation.md`.
 
 ## Requirements
 
@@ -39,6 +40,7 @@ Remaining production gate:
   - `Houses we like`
 - Apify account and API token
 - Apify actor: `getdataforme/realtracs-discovery-parser-spider`
+- Accessibility permission for MLS Note Watcher in macOS Privacy & Security settings
 
 ## Development
 
@@ -67,14 +69,15 @@ In this Codex sandbox, the test command requires unsandboxed execution because m
 1. Build/open the application.
 2. Add the Apify token in Settings.
 3. Grant Apple Notes automation permission when macOS prompts.
-4. Confirm the two required notes exist uniquely.
-5. Run `Check Setup`.
-6. Add a test MLS number to `NEW MLS Numbers`.
-7. Click `Process New Houses`.
+4. Grant Accessibility permission for MLS Note Watcher in System Settings > Privacy & Security > Accessibility.
+5. Confirm the two required notes exist uniquely.
+6. Run `Check Setup`.
+7. Add a test MLS number to `NEW MLS Numbers`.
+8. Click `Process New Houses`.
 
 The app will not process unless the required notes are uniquely identifiable and an Apify token is stored.
 
-The app also disables listing writes until native Apple Notes checklist and hyperlink formatting is verified. This prevents accidental HTML-body rewrites of the real shared `Houses we like` note.
+The app uses native Apple Notes UI automation for listing writes. It refuses to process if Accessibility permission is missing, because that permission is required to place the cursor in the Notes body without rewriting the whole note.
 
 ## Expected Notes Entry
 
@@ -89,15 +92,16 @@ $349,900
 
 The target production format requires the first line to be a native Apple Notes checklist item and the visible `MLS 3260120` text to link to the direct Realtracs listing URL.
 
-The current supported-AppleScript implementation includes an HTML-body fallback for isolated testing only. The temporary-note spike showed that Apple Notes did not preserve `href` in returned note HTML and did not convert HTML lists into native checklist items. The default app configuration refuses listing writes until the native checklist/link formatting gate is resolved.
+The supported-AppleScript implementation still includes an HTML-body fallback for isolated testing only. The production path uses native Notes UI automation because supported AppleScript HTML writes do not preserve enough evidence for native checklist items and hidden hyperlinks.
 
 ## Troubleshooting
 
 - Apple Notes permission denied: grant automation permission for MLS Note Watcher in macOS Privacy & Security settings, then run `Check Setup` again.
+- Accessibility permission denied: grant Accessibility permission for MLS Note Watcher in System Settings > Privacy & Security > Accessibility, quit and reopen the app, then run `Check Setup` again.
 - Duplicate note names: rename duplicates so exactly one note is named `NEW MLS Numbers` and exactly one note is named `Houses we like`.
 - Missing Apify token: open Settings, save the token, and use `Test Connection`.
 - Apify authentication failure: update the token in Settings.
 - Unresolved MLS: the app leaves unresolved MLS numbers in `NEW MLS Numbers`.
 - Network failure: failed MLS numbers remain in `NEW MLS Numbers`.
-- Hyperlink/checklist validation failure: do not run against the real shared note until the native Notes formatting gate in `docs/notes-automation.md` is resolved.
-- `Notes formatting` says `Verification required` after `Check Setup`: this is the current production safety gate, not an Apify-token problem. The app has proven it can find/read the required Notes, but it has not proven native Apple Notes checklist items plus hidden Realtracs hyperlinks. Processing remains disabled to avoid rewriting `Houses we like` with degraded formatting.
+- Hyperlink/checklist validation failure: stop processing and validate against a temporary note before retrying the real shared note.
+- `Notes formatting` says `Verification required` after `Check Setup`: this is not an Apify-token problem. It means the app could not verify the native Notes write path, most commonly because Accessibility permission is missing.

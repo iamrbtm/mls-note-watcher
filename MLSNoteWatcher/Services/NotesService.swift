@@ -12,6 +12,7 @@ struct AppleScriptCommand: Sendable {
 
 enum NotesWritingMode: Sendable {
     case nativeFormattingRequired
+    case nativeUIAutomation
     case htmlBodyFallback
 }
 
@@ -41,6 +42,8 @@ enum NotesServiceError: Error, Equatable, LocalizedError {
     case noteNotFound(String)
     case ambiguousNoteTitle(String, Int)
     case appleScriptFailed(String)
+    case accessibilityPermissionRequired
+    case notesEditorUnavailable
     case nativeFormattingNotVerified
 
     var errorDescription: String? {
@@ -51,6 +54,10 @@ enum NotesServiceError: Error, Equatable, LocalizedError {
             return "Found \(count) Notes notes titled \"\(title)\". Rename duplicates so exactly one remains."
         case let .appleScriptFailed(message):
             return "Notes automation failed: \(message)"
+        case .accessibilityPermissionRequired:
+            return "Accessibility permission is required so MLS Note Watcher can place native checklist items and hyperlinks in Apple Notes. Grant it in System Settings > Privacy & Security > Accessibility, then run Check Setup again."
+        case .notesEditorUnavailable:
+            return "Could not find the editable Apple Notes body area. Open Notes and try Check Setup again."
         case .nativeFormattingNotVerified:
             return "Native Apple Notes checklist and hyperlink formatting has not been verified yet. Listing writes are disabled to protect the shared note."
         }
@@ -63,17 +70,31 @@ final class NotesService: NotesServicing {
 
     private let scriptRunner: AppleScriptRunning
     private let writingMode: NotesWritingMode
+    private let nativeWriter: NativeNotesWriting
 
     var supportsListingWrites: Bool {
-        writingMode == .htmlBodyFallback
+        writingMode != .nativeFormattingRequired
     }
 
     init(
         scriptRunner: AppleScriptRunning = NSAppleScriptRunner(),
-        writingMode: NotesWritingMode = .nativeFormattingRequired
+        writingMode: NotesWritingMode = .nativeUIAutomation,
+        nativeWriter: NativeNotesWriting = AXNativeNotesWriter()
     ) {
         self.scriptRunner = scriptRunner
         self.writingMode = writingMode
+        self.nativeWriter = nativeWriter
+    }
+
+    func verifyListingWriteSupport() async throws {
+        switch writingMode {
+        case .nativeFormattingRequired:
+            throw NotesServiceError.nativeFormattingNotVerified
+        case .nativeUIAutomation:
+            try await nativeWriter.verifyWriteReadiness()
+        case .htmlBodyFallback:
+            return
+        }
     }
 
     func checkRequiredNotes() async throws -> RequiredNotes {
@@ -96,6 +117,11 @@ final class NotesService: NotesServicing {
         guard !listings.isEmpty else { return }
         guard supportsListingWrites else {
             throw NotesServiceError.nativeFormattingNotVerified
+        }
+
+        if writingMode == .nativeUIAutomation {
+            try await nativeWriter.prependListings(listings, toNoteTitled: Self.housesTitle)
+            return
         }
 
         let noteID = try await findUniqueNoteID(titled: Self.housesTitle)

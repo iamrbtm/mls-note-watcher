@@ -10,7 +10,8 @@ final class MainViewModelTests: XCTestCase {
             notesService: FakeSetupNotesService(
                 newMLSBody: "3171067",
                 housesBody: "MLS 3260120",
-                supportsListingWrites: true
+                supportsListingWrites: true,
+                listingWriteError: nil
             ),
             processorFactory: { _, _ in FakeProcessor(summary: ProcessingSummary()) }
         )
@@ -31,7 +32,8 @@ final class MainViewModelTests: XCTestCase {
             notesService: FakeSetupNotesService(
                 newMLSBody: "3171067\n3171068",
                 housesBody: "MLS 3260120",
-                supportsListingWrites: true
+                supportsListingWrites: true,
+                listingWriteError: nil
             ),
             processorFactory: { token, _ in
                 XCTAssertEqual(token, "token-123")
@@ -55,7 +57,8 @@ final class MainViewModelTests: XCTestCase {
             notesService: FakeSetupNotesService(
                 newMLSBody: "3171067",
                 housesBody: "MLS 3260120",
-                supportsListingWrites: false
+                supportsListingWrites: true,
+                listingWriteError: NotesServiceError.accessibilityPermissionRequired
             ),
             processorFactory: { _, _ in FakeProcessor(summary: ProcessingSummary()) }
         )
@@ -64,7 +67,7 @@ final class MainViewModelTests: XCTestCase {
 
         XCTAssertFalse(viewModel.canProcess)
         XCTAssertFalse(viewModel.notesFormattingReady)
-        XCTAssertTrue(viewModel.statusMessage.contains("Native Notes checklist/link formatting is not verified"))
+        XCTAssertTrue(viewModel.statusMessage.contains("Accessibility permission is required"))
     }
 }
 
@@ -95,12 +98,14 @@ private struct FakeConnectionTester: ApifyConnectionTesting {
 private final class FakeSetupNotesService: NotesChecking, @unchecked Sendable {
     private let newMLSBody: String
     private let housesBody: String
+    private let listingWriteError: Error?
     let supportsListingWrites: Bool
 
-    init(newMLSBody: String, housesBody: String, supportsListingWrites: Bool) {
+    init(newMLSBody: String, housesBody: String, supportsListingWrites: Bool, listingWriteError: Error?) {
         self.newMLSBody = newMLSBody
         self.housesBody = housesBody
         self.supportsListingWrites = supportsListingWrites
+        self.listingWriteError = listingWriteError
     }
 
     func checkRequiredNotes() async throws -> RequiredNotes {
@@ -113,6 +118,12 @@ private final class FakeSetupNotesService: NotesChecking, @unchecked Sendable {
 
     func readHousesBody() async throws -> String {
         housesBody
+    }
+
+    func verifyListingWriteSupport() async throws {
+        if let listingWriteError {
+            throw listingWriteError
+        }
     }
 
     func addListingsToTop(_ listings: [PropertyListing]) async throws {}

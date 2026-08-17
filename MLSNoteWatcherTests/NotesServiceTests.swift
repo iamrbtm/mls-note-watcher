@@ -63,9 +63,9 @@ final class NotesServiceTests: XCTestCase {
         XCTAssertFalse(setBody.contains("🏠 NEW Old House"))
     }
 
-    func testDefaultModeRejectsListingWritesUntilNativeFormattingIsVerified() async {
+    func testNativeFormattingRequiredModeRejectsListingWrites() async {
         let runner = FakeAppleScriptRunner(responses: [:])
-        let service = NotesService(scriptRunner: runner)
+        let service = NotesService(scriptRunner: runner, writingMode: .nativeFormattingRequired)
 
         do {
             try await service.addListingsToTop([.fixture(mlsNumber: "3171067")])
@@ -75,6 +75,32 @@ final class NotesServiceTests: XCTestCase {
         } catch {
             XCTFail("Unexpected error: \(error)")
         }
+    }
+
+    func testNativeUIAutomationModeUsesNativeWriterWithoutHTMLRewrite() async throws {
+        let runner = FakeAppleScriptRunner(responses: [
+            "findNoteIDs:Houses we like": "houses-id"
+        ])
+        let writer = FakeNativeNotesWriter()
+        let service = NotesService(
+            scriptRunner: runner,
+            writingMode: .nativeUIAutomation,
+            nativeWriter: writer
+        )
+
+        try await service.addListingsToTop([.fixture(mlsNumber: "3171067")])
+
+        XCTAssertEqual(writer.insertions.count, 1)
+        XCTAssertEqual(writer.insertions[0].title, "Houses we like")
+        XCTAssertEqual(writer.insertions[0].listings.map(\.mlsNumber), ["3171067"])
+        XCTAssertFalse(runner.commands.contains { $0.hasPrefix("body:") })
+        XCTAssertFalse(runner.commands.contains { $0.hasPrefix("setBody:") })
+    }
+
+    func testDefaultModeUsesVerifiedNativeUIAutomation() {
+        let service = NotesService(scriptRunner: FakeAppleScriptRunner(responses: [:]))
+
+        XCTAssertTrue(service.supportsListingWrites)
     }
 }
 
@@ -89,5 +115,20 @@ private final class FakeAppleScriptRunner: AppleScriptRunning, @unchecked Sendab
     func run(_ command: AppleScriptCommand) async throws -> String {
         commands.append(command.testKey)
         return responses[command.testKey] ?? ""
+    }
+}
+
+private final class FakeNativeNotesWriter: NativeNotesWriting, @unchecked Sendable {
+    struct Insertion: Equatable {
+        let title: String
+        let listings: [PropertyListing]
+    }
+
+    private(set) var insertions: [Insertion] = []
+
+    func verifyWriteReadiness() async throws {}
+
+    func prependListings(_ listings: [PropertyListing], toNoteTitled title: String) async throws {
+        insertions.append(Insertion(title: title, listings: listings))
     }
 }

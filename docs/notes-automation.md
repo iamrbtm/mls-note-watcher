@@ -101,12 +101,20 @@ Observed limitations:
 - A read-only scan of the local Notes database files found the temporary note title and MLS text, but did not find the Realtracs URL. This is evidence against treating the underlined text as a verified working link.
 - Pasting RTF generated from `NSAttributedString` with a native `.link` attribute preserved Unicode text correctly, but still did not expose an `href` in Notes `body` and did not leave the Realtracs URL visible in a read-only database string scan.
 - A visible UI scripting validation created `MLS Note Watcher Formatting Validation 2026-08-17 1045`, used `Format > Checklist` for the house line, and used `Command-K` for `MLS 3260120`. AppleScript readback showed the house line as `<ul><li>...</li></ul>`, but the MLS line returned as plain `<div>MLS 3260120<br></div>` with no `href`. A read-only scan of the Notes store found the temporary note title and MLS text, but did not find `https://www.realtracs.com/listings/7353146`.
-- Temporary validation notes were deleted from active folders after testing; deleted copies may remain in Notes' `Recently Deleted` folder.
+- User visual validation confirmed that `MLS 3260120` in `MLS Note Watcher Formatting Validation 2026-08-17 1045` opened/showed the expected Realtracs link despite the URL not appearing in AppleScript `body` readback or plain database strings.
+- A body-position probe showed that using only keyboard navigation (`Command-Up`, then Down Arrow) can insert text into the note title and rename the note. Do not use that as the production insertion method.
+- A Swift Accessibility probe found the Notes editor as an `AXTextArea` with identifier `Note Body Text View`. Setting `AXSelectedTextRange` to the character after the first newline and then pasting with System Events inserted text into the note body after the title without renaming the note.
+- Earlier temporary validation notes were deleted from active folders after testing; deleted copies may remain in Notes' `Recently Deleted` folder. The newest validation/probe notes from this run may still be visible and can be deleted manually after verification.
 
-Next investigation path:
+Implemented production path:
 
-1. Prefer UI-created temporary notes for editor focus tests.
-2. Paste Unicode text through the pasteboard if continuing UI tests; RTF/attributed-string paste preserved Unicode but still did not verify link storage.
-3. Use deterministic keyboard selection only after confirming cursor placement in the temporary note.
-4. Verify native checklist state from the visible Notes UI, not only from the `body` HTML.
-5. Verify the Realtracs link by clicking/tapping the visible `MLS <number>` text in the temporary note or by another source of truth that proves the URL is stored.
+1. `NotesService` defaults to `NotesWritingMode.nativeUIAutomation`.
+2. `AXNativeNotesWriter` verifies Accessibility permission, opens the exact target note through Notes Apple Events, targets the `AXTextArea`, removes previous `NEW ` marker text by selecting only the marker ranges and pressing Delete, places the insertion point after the note title, inserts a native checklist line, and applies the Realtracs URL through Notes' own Add Link UI.
+3. The HTML-body writer remains available only as an explicit fallback mode for isolated testing.
+
+Next validation path:
+
+1. Run `Check Setup` from the built app and confirm `Notes formatting` reports `Write enabled`.
+2. Run one controlled end-to-end pass with a known test MLS number in `NEW MLS Numbers`.
+3. Visually confirm the inserted real-note entry is below the note title, is a native checklist item, and the visible `MLS <number>` text opens the direct Realtracs URL.
+4. Confirm older entries no longer show `NEW`, and existing checked/unchecked items plus existing links in `Houses we like` remain intact.
