@@ -44,9 +44,9 @@ Observed limitations:
 - zero-match and duplicate-title rejection
 - reading note plaintext for parsing
 - reading note HTML for existing output content
-- writing note HTML after the target note is uniquely identified
+- writing note HTML after the target note is uniquely identified, only when `NotesWritingMode.htmlBodyFallback` is explicitly selected
 
-The implementation intentionally does not silently claim native checklist support. The HTML writer can prepend formatted listing content and include an anchor in the source HTML, but the temporary-note spike did not prove that Apple Notes preserves the exact native hyperlink semantics required by the product spec.
+The implementation intentionally does not silently claim native checklist support. The default `NotesWritingMode.nativeFormattingRequired` refuses listing writes with `NotesServiceError.nativeFormattingNotVerified`. The HTML writer can prepend formatted listing content and include an anchor in the source HTML, but it is an isolated fallback path for testing or explicit user acceptance, not the production default.
 
 ## Remaining Production Gate
 
@@ -62,4 +62,4 @@ Those are not exposed by the supported Notes AppleScript dictionary. To satisfy 
 1. prove a supported Apple Events or Scripting Bridge mechanism that creates native checklist entries and text-range hyperlinks, or
 2. add an isolated Accessibility/UI-scripting path inside `NotesService`, document why it is necessary, request Accessibility permission, and validate against a temporary note before touching the real shared note.
 
-Do not run the current HTML writer against the real `Houses we like` note as the final production mechanism unless the user explicitly accepts HTML-body formatting as a fallback.
+Do not run the HTML fallback against the real `Houses we like` note as the final production mechanism unless the user explicitly accepts HTML-body formatting as a fallback.

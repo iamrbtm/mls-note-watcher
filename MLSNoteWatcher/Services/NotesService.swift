@@ -10,6 +10,11 @@ struct AppleScriptCommand: Sendable {
     let testKey: String
 }
 
+enum NotesWritingMode: Sendable {
+    case nativeFormattingRequired
+    case htmlBodyFallback
+}
+
 protocol AppleScriptRunning: Sendable {
     func run(_ command: AppleScriptCommand) async throws -> String
 }
@@ -36,6 +41,7 @@ enum NotesServiceError: Error, Equatable, LocalizedError {
     case noteNotFound(String)
     case ambiguousNoteTitle(String, Int)
     case appleScriptFailed(String)
+    case nativeFormattingNotVerified
 
     var errorDescription: String? {
         switch self {
@@ -45,6 +51,8 @@ enum NotesServiceError: Error, Equatable, LocalizedError {
             return "Found \(count) Notes notes titled \"\(title)\". Rename duplicates so exactly one remains."
         case let .appleScriptFailed(message):
             return "Notes automation failed: \(message)"
+        case .nativeFormattingNotVerified:
+            return "Native Apple Notes checklist and hyperlink formatting has not been verified yet. Listing writes are disabled to protect the shared note."
         }
     }
 }
@@ -54,9 +62,18 @@ final class NotesService: NotesServicing {
     static let housesTitle = "Houses we like"
 
     private let scriptRunner: AppleScriptRunning
+    private let writingMode: NotesWritingMode
 
-    init(scriptRunner: AppleScriptRunning = NSAppleScriptRunner()) {
+    var supportsListingWrites: Bool {
+        writingMode == .htmlBodyFallback
+    }
+
+    init(
+        scriptRunner: AppleScriptRunning = NSAppleScriptRunner(),
+        writingMode: NotesWritingMode = .nativeFormattingRequired
+    ) {
         self.scriptRunner = scriptRunner
+        self.writingMode = writingMode
     }
 
     func checkRequiredNotes() async throws -> RequiredNotes {
@@ -77,6 +94,9 @@ final class NotesService: NotesServicing {
 
     func addListingsToTop(_ listings: [PropertyListing]) async throws {
         guard !listings.isEmpty else { return }
+        guard supportsListingWrites else {
+            throw NotesServiceError.nativeFormattingNotVerified
+        }
 
         let noteID = try await findUniqueNoteID(titled: Self.housesTitle)
         let currentBody = try await readHTMLBody(noteID: noteID)

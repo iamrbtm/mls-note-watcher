@@ -20,6 +20,11 @@ struct MainView: View {
                         value: viewModel.notesReady ? "Ready" : "Needs check",
                         isReady: viewModel.notesReady
                     )
+                    statusRow(
+                        title: "Notes formatting",
+                        value: viewModel.notesFormattingReady ? "Write enabled" : "Verification required",
+                        isReady: viewModel.notesFormattingReady
+                    )
                     Divider()
                     HStack(spacing: 24) {
                         metric(title: "Waiting", value: viewModel.newMLSCount)

@@ -53,7 +53,7 @@ final class NotesServiceTests: XCTestCase {
             "findNoteIDs:Houses we like": "houses-id",
             "body:houses-id": "<div>🏠 NEW Old House</div><div>MLS 1111111</div>"
         ])
-        let service = NotesService(scriptRunner: runner)
+        let service = NotesService(scriptRunner: runner, writingMode: .htmlBodyFallback)
 
         try await service.addListingsToTop([.fixture(mlsNumber: "3171067")])
 
@@ -61,6 +61,20 @@ final class NotesServiceTests: XCTestCase {
         XCTAssertTrue(setBody.contains("MLS 3171067"))
         XCTAssertTrue(setBody.contains("https://www.realtracs.com/listings/7353146"))
         XCTAssertFalse(setBody.contains("🏠 NEW Old House"))
+    }
+
+    func testDefaultModeRejectsListingWritesUntilNativeFormattingIsVerified() async {
+        let runner = FakeAppleScriptRunner(responses: [:])
+        let service = NotesService(scriptRunner: runner)
+
+        do {
+            try await service.addListingsToTop([.fixture(mlsNumber: "3171067")])
+            XCTFail("Expected formatting verification error")
+        } catch NotesServiceError.nativeFormattingNotVerified {
+            XCTAssertTrue(runner.commands.isEmpty)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
     }
 }
 

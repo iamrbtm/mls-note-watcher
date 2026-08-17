@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 
 protocol NotesChecking: NotesServicing {
+    var supportsListingWrites: Bool { get }
     func checkRequiredNotes() async throws -> RequiredNotes
 }
 
@@ -12,6 +13,7 @@ final class MainViewModel: ObservableObject {
     @Published private(set) var hasToken = false
     @Published private(set) var apifyReady = false
     @Published private(set) var notesReady = false
+    @Published private(set) var notesFormattingReady = false
     @Published private(set) var newMLSCount = 0
     @Published private(set) var housesMLSCount = 0
     @Published private(set) var isCheckingSetup = false
@@ -20,7 +22,7 @@ final class MainViewModel: ObservableObject {
     @Published private(set) var lastSummary: ProcessingSummary?
 
     var canProcess: Bool {
-        apifyReady && notesReady && !isCheckingSetup && !isProcessing
+        apifyReady && notesReady && notesFormattingReady && !isCheckingSetup && !isProcessing
     }
 
     var isWorking: Bool {
@@ -56,6 +58,11 @@ final class MainViewModel: ObservableObject {
         defer { isCheckingSetup = false }
 
         var messages: [String] = []
+        notesFormattingReady = notesService.supportsListingWrites
+        if !notesFormattingReady {
+            messages.append("Native Notes checklist/link formatting is not verified.")
+        }
+
         let token = storedToken()
         hasToken = token != nil
         apifyReady = false
@@ -78,7 +85,7 @@ final class MainViewModel: ObservableObject {
             messages.append(error.localizedDescription)
         }
 
-        if apifyReady && notesReady {
+        if apifyReady && notesReady && notesFormattingReady {
             statusMessage = "Ready. \(newMLSCount) MLS number\(newMLSCount == 1 ? "" : "s") waiting."
         } else {
             statusMessage = messages.joined(separator: " ")
@@ -92,6 +99,12 @@ final class MainViewModel: ObservableObject {
             hasToken = false
             apifyReady = false
             statusMessage = "Apify token required."
+            return
+        }
+
+        guard notesService.supportsListingWrites else {
+            notesFormattingReady = false
+            statusMessage = NotesServiceError.nativeFormattingNotVerified.localizedDescription
             return
         }
 

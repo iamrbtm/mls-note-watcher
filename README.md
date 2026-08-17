@@ -24,6 +24,7 @@ Implemented and covered by XCTest:
 - Apple Notes exact-title lookup/read/write through supported Apple Events
 - processing orchestration and input cleanup rules
 - main SwiftUI setup check and processing workflow
+- runtime safety gate that disables listing writes until native Notes formatting is verified
 
 Remaining production gate:
 
@@ -73,6 +74,8 @@ In this Codex sandbox, the test command requires unsandboxed execution because m
 
 The app will not process unless the required notes are uniquely identifiable and an Apify token is stored.
 
+The app also disables listing writes until native Apple Notes checklist and hyperlink formatting is verified. This prevents accidental HTML-body rewrites of the real shared `Houses we like` note.
+
 ## Expected Notes Entry
 
 The target Notes entry format is:
@@ -86,7 +89,7 @@ $349,900
 
 The target production format requires the first line to be a native Apple Notes checklist item and the visible `MLS 3260120` text to link to the direct Realtracs listing URL.
 
-The current supported-AppleScript implementation writes HTML body content. The temporary-note spike showed that Apple Notes did not preserve `href` in returned note HTML and did not convert HTML lists into native checklist items. Treat native checklist/link formatting as the remaining release gate before running against the real shared note.
+The current supported-AppleScript implementation includes an HTML-body fallback for isolated testing only. The temporary-note spike showed that Apple Notes did not preserve `href` in returned note HTML and did not convert HTML lists into native checklist items. The default app configuration refuses listing writes until the native checklist/link formatting gate is resolved.
 
 ## Troubleshooting
 
