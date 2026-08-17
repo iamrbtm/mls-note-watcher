@@ -1,0 +1,17 @@
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+.build/
+*.moved-aside
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.swp
+*.orig
+.env
+*.local
+Secrets.plist
+apify-token*
+
