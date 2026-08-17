@@ -23,7 +23,7 @@ final class PropertyProcessorTests: XCTestCase {
     }
 }
 
-final class FakeNotesService: NotesServicing {
+final class FakeNotesService: NotesServicing, @unchecked Sendable {
     private let newMLSBody: String
     private let housesBody: String
     private(set) var cleanedNewMLSBody: String?
@@ -51,7 +51,7 @@ final class FakeNotesService: NotesServicing {
     }
 }
 
-struct FakePropertyResolver: PropertyResolving {
+struct FakePropertyResolver: PropertyResolving, @unchecked Sendable {
     let results: [String: Result<PropertyListing?, Error>]
 
     func resolve(mlsNumber: String) async throws -> PropertyListing? {

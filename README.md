@@ -13,16 +13,21 @@ The intended workflow is:
 
 ## Current Status
 
-This repository currently contains the initial native Xcode scaffold and tested core domain logic:
+Implemented and covered by XCTest:
 
-- MLS number parsing
-- duplicate detection
-- listing formatting
-- Apify response decoding for exact MLS matches
-- pure text transformations for cleanup
-- processor orchestration with fake Notes and resolver dependencies
+- MLS number parsing and duplicate detection
+- listing formatting and optional field omission
+- Apify REST client for `getdataforme/realtracs-discovery-parser-spider`
+- exact MLS match validation and Realtracs listing URL validation
+- Keychain-backed Apify token storage
+- Settings screen for save/test/remove token
+- Apple Notes exact-title lookup/read/write through supported Apple Events
+- processing orchestration and input cleanup rules
+- main SwiftUI setup check and processing workflow
 
-The production Apify client, Keychain storage, Apple Notes automation, and full SwiftUI workflow are intentionally still pending. Apple Notes rich text/checklist writing must be validated against a temporary test note before production writes are implemented.
+Remaining production gate:
+
+- Apple Notes native checklist entries and text-range Realtracs hyperlinks are not yet proven with supported Apple Events. See `docs/notes-automation.md`.
 
 ## Requirements
 
@@ -58,8 +63,6 @@ In this Codex sandbox, the test command requires unsandboxed execution because m
 
 ## First-Time Setup
 
-Pending implementation:
-
 1. Build/open the application.
 2. Add the Apify token in Settings.
 3. Grant Apple Notes automation permission when macOS prompts.
@@ -67,6 +70,8 @@ Pending implementation:
 5. Run `Check Setup`.
 6. Add a test MLS number to `NEW MLS Numbers`.
 7. Click `Process New Houses`.
+
+The app will not process unless the required notes are uniquely identifiable and an Apify token is stored.
 
 ## Expected Notes Entry
 
@@ -79,17 +84,16 @@ $349,900
 4 bed / 3 bath
 ```
 
-In production, the first line must be a native Apple Notes checklist item and the visible `MLS 3260120` text must link to the direct Realtracs listing URL.
+The target production format requires the first line to be a native Apple Notes checklist item and the visible `MLS 3260120` text to link to the direct Realtracs listing URL.
+
+The current supported-AppleScript implementation writes HTML body content. The temporary-note spike showed that Apple Notes did not preserve `href` in returned note HTML and did not convert HTML lists into native checklist items. Treat native checklist/link formatting as the remaining release gate before running against the real shared note.
 
 ## Troubleshooting
 
-Pending production UI should distinguish:
-
-- Apple Notes permission denied
-- duplicate note names
-- missing Apify token
-- Apify authentication failure
-- unresolved MLS numbers
-- network failure
-- Realtracs hyperlink validation failure
-
+- Apple Notes permission denied: grant automation permission for MLS Note Watcher in macOS Privacy & Security settings, then run `Check Setup` again.
+- Duplicate note names: rename duplicates so exactly one note is named `NEW MLS Numbers` and exactly one note is named `Houses we like`.
+- Missing Apify token: open Settings, save the token, and use `Test Connection`.
+- Apify authentication failure: update the token in Settings.
+- Unresolved MLS: the app leaves unresolved MLS numbers in `NEW MLS Numbers`.
+- Network failure: failed MLS numbers remain in `NEW MLS Numbers`.
+- Hyperlink/checklist validation failure: do not run against the real shared note until the native Notes formatting gate in `docs/notes-automation.md` is resolved.

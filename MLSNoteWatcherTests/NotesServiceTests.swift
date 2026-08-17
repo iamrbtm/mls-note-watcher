@@ -1,0 +1,79 @@
+import XCTest
+@testable import MLSNoteWatcher
+
+final class NotesServiceTests: XCTestCase {
+    func testFindRequiredNotesRejectsMissingNote() async {
+        let service = NotesService(scriptRunner: FakeAppleScriptRunner(responses: [
+            "findNoteIDs:NEW MLS Numbers": "",
+            "findNoteIDs:Houses we like": "houses-id"
+        ]))
+
+        do {
+            _ = try await service.checkRequiredNotes()
+            XCTFail("Expected missing note error")
+        } catch NotesServiceError.noteNotFound("NEW MLS Numbers") {
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
+    func testFindRequiredNotesRejectsDuplicateTitles() async {
+        let service = NotesService(scriptRunner: FakeAppleScriptRunner(responses: [
+            "findNoteIDs:NEW MLS Numbers": "one\ntwo",
+            "findNoteIDs:Houses we like": "houses-id"
+        ]))
+
+        do {
+            _ = try await service.checkRequiredNotes()
+            XCTFail("Expected duplicate note error")
+        } catch NotesServiceError.ambiguousNoteTitle("NEW MLS Numbers", 2) {
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
+    func testReadsRequiredNoteBodies() async throws {
+        let runner = FakeAppleScriptRunner(responses: [
+            "findNoteIDs:NEW MLS Numbers": "new-id",
+            "findNoteIDs:Houses we like": "houses-id",
+            "plainText:new-id": "3171067",
+            "plainText:houses-id": "MLS 3260120"
+        ])
+        let service = NotesService(scriptRunner: runner)
+
+        let newMLSBody = try await service.readNewMLSBody()
+        let housesBody = try await service.readHousesBody()
+
+        XCTAssertEqual(newMLSBody, "3171067")
+        XCTAssertEqual(housesBody, "MLS 3260120")
+    }
+
+    func testAddListingsPrependsHTMLAndRemovesPreviousNewMarkers() async throws {
+        let runner = FakeAppleScriptRunner(responses: [
+            "findNoteIDs:Houses we like": "houses-id",
+            "body:houses-id": "<div>🏠 NEW Old House</div><div>MLS 1111111</div>"
+        ])
+        let service = NotesService(scriptRunner: runner)
+
+        try await service.addListingsToTop([.fixture(mlsNumber: "3171067")])
+
+        let setBody = try XCTUnwrap(runner.commands.first { $0.hasPrefix("setBody:houses-id:") })
+        XCTAssertTrue(setBody.contains("MLS 3171067"))
+        XCTAssertTrue(setBody.contains("https://www.realtracs.com/listings/7353146"))
+        XCTAssertFalse(setBody.contains("🏠 NEW Old House"))
+    }
+}
+
+private final class FakeAppleScriptRunner: AppleScriptRunning, @unchecked Sendable {
+    private let responses: [String: String]
+    private(set) var commands: [String] = []
+
+    init(responses: [String: String]) {
+        self.responses = responses
+    }
+
+    func run(_ command: AppleScriptCommand) async throws -> String {
+        commands.append(command.testKey)
+        return responses[command.testKey] ?? ""
+    }
+}

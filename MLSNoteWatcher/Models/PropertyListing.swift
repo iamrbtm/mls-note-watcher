@@ -1,6 +1,6 @@
 import Foundation
 
-struct PropertyListing: Identifiable, Equatable {
+struct PropertyListing: Identifiable, Equatable, Sendable {
     var id: String { mlsNumber }
 
     let mlsNumber: String
@@ -42,4 +42,3 @@ extension PropertyListing {
         )
     }
 }
-

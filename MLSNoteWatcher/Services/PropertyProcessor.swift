@@ -1,17 +1,21 @@
 import Foundation
 
-protocol NotesServicing: AnyObject {
+protocol NotesServicing: AnyObject, Sendable {
     func readNewMLSBody() async throws -> String
     func readHousesBody() async throws -> String
     func addListingsToTop(_ listings: [PropertyListing]) async throws
     func replaceNewMLSBody(_ body: String) async throws
 }
 
-protocol PropertyResolving {
+protocol PropertyResolving: Sendable {
     func resolve(mlsNumber: String) async throws -> PropertyListing?
 }
 
-struct PropertyProcessor {
+protocol PropertyProcessing: Sendable {
+    func process() async throws -> ProcessingSummary
+}
+
+struct PropertyProcessor: PropertyProcessing, Sendable {
     let notesService: NotesServicing
     let resolver: PropertyResolving
 
@@ -49,4 +53,3 @@ struct PropertyProcessor {
         return summary
     }
 }
-

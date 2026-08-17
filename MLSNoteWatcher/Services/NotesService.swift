@@ -1,0 +1,233 @@
+import Foundation
+
+struct RequiredNotes: Equatable {
+    let newMLSID: String
+    let housesID: String
+}
+
+struct AppleScriptCommand: Sendable {
+    let script: String
+    let testKey: String
+}
+
+protocol AppleScriptRunning: Sendable {
+    func run(_ command: AppleScriptCommand) async throws -> String
+}
+
+struct NSAppleScriptRunner: AppleScriptRunning {
+    func run(_ command: AppleScriptCommand) async throws -> String {
+        guard let appleScript = NSAppleScript(source: command.script) else {
+            throw NotesServiceError.appleScriptFailed("Could not compile AppleScript.")
+        }
+
+        var errorInfo: NSDictionary?
+        let result = appleScript.executeAndReturnError(&errorInfo)
+
+        if let errorInfo {
+            let message = errorInfo[NSAppleScript.errorMessage] as? String ?? "Unknown AppleScript error."
+            throw NotesServiceError.appleScriptFailed(message)
+        }
+
+        return result.stringValue ?? ""
+    }
+}
+
+enum NotesServiceError: Error, Equatable, LocalizedError {
+    case noteNotFound(String)
+    case ambiguousNoteTitle(String, Int)
+    case appleScriptFailed(String)
+
+    var errorDescription: String? {
+        switch self {
+        case let .noteNotFound(title):
+            return "Could not find a Notes note titled \"\(title)\"."
+        case let .ambiguousNoteTitle(title, count):
+            return "Found \(count) Notes notes titled \"\(title)\". Rename duplicates so exactly one remains."
+        case let .appleScriptFailed(message):
+            return "Notes automation failed: \(message)"
+        }
+    }
+}
+
+final class NotesService: NotesServicing {
+    static let newMLSTitle = "NEW MLS Numbers"
+    static let housesTitle = "Houses we like"
+
+    private let scriptRunner: AppleScriptRunning
+
+    init(scriptRunner: AppleScriptRunning = NSAppleScriptRunner()) {
+        self.scriptRunner = scriptRunner
+    }
+
+    func checkRequiredNotes() async throws -> RequiredNotes {
+        let newMLSID = try await findUniqueNoteID(titled: Self.newMLSTitle)
+        let housesID = try await findUniqueNoteID(titled: Self.housesTitle)
+        return RequiredNotes(newMLSID: newMLSID, housesID: housesID)
+    }
+
+    func readNewMLSBody() async throws -> String {
+        let noteID = try await findUniqueNoteID(titled: Self.newMLSTitle)
+        return try await readPlainText(noteID: noteID)
+    }
+
+    func readHousesBody() async throws -> String {
+        let noteID = try await findUniqueNoteID(titled: Self.housesTitle)
+        return try await readPlainText(noteID: noteID)
+    }
+
+    func addListingsToTop(_ listings: [PropertyListing]) async throws {
+        guard !listings.isEmpty else { return }
+
+        let noteID = try await findUniqueNoteID(titled: Self.housesTitle)
+        let currentBody = try await readHTMLBody(noteID: noteID)
+        let cleanedBody = NotesTextTransformer.removePreviousNewMarkers(from: currentBody)
+        let newListingHTML = listings.map(noteHTML).joined(separator: "\n")
+        let updatedBody = [newListingHTML, cleanedBody]
+            .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .joined(separator: "\n")
+
+        try await setBody(noteID: noteID, html: updatedBody)
+    }
+
+    func replaceNewMLSBody(_ body: String) async throws {
+        let noteID = try await findUniqueNoteID(titled: Self.newMLSTitle)
+        let html = body
+            .components(separatedBy: .newlines)
+            .map { "<div>\(htmlEscape($0))</div>" }
+            .joined(separator: "\n")
+        try await setBody(noteID: noteID, html: html)
+    }
+
+    private func findUniqueNoteID(titled title: String) async throws -> String {
+        let output = try await scriptRunner.run(.findNoteIDs(title: title))
+        let ids = output
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+
+        if ids.isEmpty {
+            throw NotesServiceError.noteNotFound(title)
+        }
+
+        if ids.count > 1 {
+            throw NotesServiceError.ambiguousNoteTitle(title, ids.count)
+        }
+
+        return ids[0]
+    }
+
+    private func readPlainText(noteID: String) async throws -> String {
+        try await scriptRunner.run(.plainText(noteID: noteID))
+    }
+
+    private func readHTMLBody(noteID: String) async throws -> String {
+        try await scriptRunner.run(.body(noteID: noteID))
+    }
+
+    private func setBody(noteID: String, html: String) async throws {
+        _ = try await scriptRunner.run(.setBody(noteID: noteID, html: html))
+    }
+
+    private func noteHTML(for listing: PropertyListing) -> String {
+        let plainText = ListingFormatter.notePlainText(for: listing, includeNewMarker: true)
+        let lines = plainText.components(separatedBy: .newlines)
+        let title = lines.first.map(htmlEscape) ?? "MLS \(htmlEscape(listing.mlsNumber))"
+        let detailLines = lines.dropFirst()
+        let details = detailLines.map { line -> String in
+            if MLSParser.extractMLSNumbers(from: line).contains(listing.mlsNumber) {
+                return """
+                <div><a href="\(htmlAttributeEscape(listing.realtracsURL.absoluteString))">\(htmlEscape(line))</a></div>
+                """
+            }
+            return "<div>\(htmlEscape(line))</div>"
+        }.joined(separator: "\n")
+
+        return """
+        <div>\(title)</div>
+        \(details)
+        """
+    }
+
+    private func htmlEscape(_ value: String) -> String {
+        value
+            .replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+    }
+
+    private func htmlAttributeEscape(_ value: String) -> String {
+        htmlEscape(value).replacingOccurrences(of: "\"", with: "&quot;")
+    }
+}
+
+private extension AppleScriptCommand {
+    static func findNoteIDs(title: String) -> AppleScriptCommand {
+        let titleLiteral = appleScriptLiteral(title)
+        return AppleScriptCommand(
+            script: """
+            tell application "Notes"
+                set foundIDs to ""
+                repeat with candidateNote in notes
+                    if (name of candidateNote as text) is \(titleLiteral) then
+                        set foundIDs to foundIDs & (id of candidateNote as text) & linefeed
+                    end if
+                end repeat
+                return foundIDs
+            end tell
+            """,
+            testKey: "findNoteIDs:\(title)"
+        )
+    }
+
+    static func plainText(noteID: String) -> AppleScriptCommand {
+        let noteIDLiteral = appleScriptLiteral(noteID)
+        return AppleScriptCommand(
+            script: noteLookupScript(noteIDLiteral: noteIDLiteral, property: "plaintext"),
+            testKey: "plainText:\(noteID)"
+        )
+    }
+
+    static func body(noteID: String) -> AppleScriptCommand {
+        let noteIDLiteral = appleScriptLiteral(noteID)
+        return AppleScriptCommand(
+            script: noteLookupScript(noteIDLiteral: noteIDLiteral, property: "body"),
+            testKey: "body:\(noteID)"
+        )
+    }
+
+    static func setBody(noteID: String, html: String) -> AppleScriptCommand {
+        let noteIDLiteral = appleScriptLiteral(noteID)
+        let htmlLiteral = appleScriptLiteral(html)
+        return AppleScriptCommand(
+            script: """
+            tell application "Notes"
+                repeat with candidateNote in notes
+                    if (id of candidateNote as text) is \(noteIDLiteral) then
+                        set body of candidateNote to \(htmlLiteral)
+                        return "ok"
+                    end if
+                end repeat
+                error "Note not found for id \(noteID)."
+            end tell
+            """,
+            testKey: "setBody:\(noteID):\(html)"
+        )
+    }
+
+    private static func noteLookupScript(noteIDLiteral: String, property: String) -> String {
+        """
+        tell application "Notes"
+            repeat with candidateNote in notes
+                if (id of candidateNote as text) is \(noteIDLiteral) then
+                    return \(property) of candidateNote as text
+                end if
+            end repeat
+            error "Note not found."
+        end tell
+        """
+    }
+
+    private static func appleScriptLiteral(_ value: String) -> String {
+        "\"\(value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\""))\""
+    }
+}

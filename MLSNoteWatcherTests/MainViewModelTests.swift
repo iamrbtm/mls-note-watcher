@@ -1,0 +1,112 @@
+import XCTest
+@testable import MLSNoteWatcher
+
+@MainActor
+final class MainViewModelTests: XCTestCase {
+    func testSetupRequiresStoredToken() async {
+        let viewModel = MainViewModel(
+            credentialStore: FakeCredentialStore(token: nil),
+            connectionTester: FakeConnectionTester(),
+            notesService: FakeSetupNotesService(
+                newMLSBody: "3171067",
+                housesBody: "MLS 3260120"
+            ),
+            processorFactory: { _, _ in FakeProcessor(summary: ProcessingSummary()) }
+        )
+
+        await viewModel.checkSetup()
+
+        XCTAssertFalse(viewModel.canProcess)
+        XCTAssertEqual(viewModel.newMLSCount, 1)
+        XCTAssertEqual(viewModel.housesMLSCount, 1)
+        XCTAssertTrue(viewModel.statusMessage.contains("Apify token required"))
+    }
+
+    func testProcessUsesStoredTokenAndReportsSummary() async {
+        let processor = FakeProcessor(summary: ProcessingSummary(added: 2, existing: 1, unresolved: 0, failed: 0))
+        let viewModel = MainViewModel(
+            credentialStore: FakeCredentialStore(token: "token-123"),
+            connectionTester: FakeConnectionTester(),
+            notesService: FakeSetupNotesService(
+                newMLSBody: "3171067\n3171068",
+                housesBody: "MLS 3260120"
+            ),
+            processorFactory: { token, _ in
+                XCTAssertEqual(token, "token-123")
+                return processor
+            }
+        )
+
+        await viewModel.checkSetup()
+        await viewModel.processNewHouses()
+
+        XCTAssertTrue(processor.didProcess)
+        XCTAssertTrue(viewModel.apifyReady)
+        XCTAssertEqual(viewModel.lastSummary, ProcessingSummary(added: 2, existing: 1, unresolved: 0, failed: 0))
+        XCTAssertTrue(viewModel.statusMessage.contains("Added 2"))
+    }
+}
+
+private final class FakeCredentialStore: CredentialStoring {
+    private let token: String?
+
+    init(token: String?) {
+        self.token = token
+    }
+
+    func saveToken(_ token: String) throws {}
+
+    func readToken() throws -> String? {
+        token
+    }
+
+    func deleteToken() throws {}
+
+    func hasToken() throws -> Bool {
+        token != nil
+    }
+}
+
+private struct FakeConnectionTester: ApifyConnectionTesting {
+    func testConnection(apiToken: String) async throws {}
+}
+
+private final class FakeSetupNotesService: NotesChecking, @unchecked Sendable {
+    private let newMLSBody: String
+    private let housesBody: String
+
+    init(newMLSBody: String, housesBody: String) {
+        self.newMLSBody = newMLSBody
+        self.housesBody = housesBody
+    }
+
+    func checkRequiredNotes() async throws -> RequiredNotes {
+        RequiredNotes(newMLSID: "new-id", housesID: "houses-id")
+    }
+
+    func readNewMLSBody() async throws -> String {
+        newMLSBody
+    }
+
+    func readHousesBody() async throws -> String {
+        housesBody
+    }
+
+    func addListingsToTop(_ listings: [PropertyListing]) async throws {}
+
+    func replaceNewMLSBody(_ body: String) async throws {}
+}
+
+private final class FakeProcessor: PropertyProcessing, @unchecked Sendable {
+    private let summary: ProcessingSummary
+    private(set) var didProcess = false
+
+    init(summary: ProcessingSummary) {
+        self.summary = summary
+    }
+
+    func process() async throws -> ProcessingSummary {
+        didProcess = true
+        return summary
+    }
+}
