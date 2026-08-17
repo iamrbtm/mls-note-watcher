@@ -138,6 +138,30 @@ final class MainViewModelTests: XCTestCase {
         XCTAssertFalse(processor.didProcess)
         XCTAssertEqual(viewModel.statusMessage, "Confirm Notes formatting validation before processing.")
     }
+
+    func testWriteValidationNoteClearsConfirmationUntilUserChecksIt() async {
+        let confirmationStore = FakeFormattingConfirmationStore(isConfirmed: true)
+        let notesService = FakeSetupNotesService(
+            newMLSBody: "3171067",
+            housesBody: "MLS 3260120",
+            supportsListingWrites: true,
+            listingWriteError: nil
+        )
+        let viewModel = MainViewModel(
+            credentialStore: FakeCredentialStore(token: "token-123"),
+            connectionTester: FakeConnectionTester(),
+            notesService: notesService,
+            formattingConfirmationStore: confirmationStore,
+            processorFactory: { _, _ in FakeProcessor(summary: ProcessingSummary()) }
+        )
+
+        await viewModel.writeValidationNote()
+
+        XCTAssertTrue(notesService.didWriteFormattingValidationNote)
+        XCTAssertFalse(viewModel.notesFormattingConfirmed)
+        XCTAssertFalse(confirmationStore.isConfirmed)
+        XCTAssertTrue(viewModel.statusMessage.contains("Validation note written"))
+    }
 }
 
 private final class FakeCredentialStore: CredentialStoring {
@@ -176,13 +200,22 @@ private final class FakeSetupNotesService: NotesChecking, @unchecked Sendable {
     private let newMLSBody: String
     private let housesBody: String
     private let listingWriteError: Error?
+    private let formattingValidationWriteError: Error?
+    private(set) var didWriteFormattingValidationNote = false
     let supportsListingWrites: Bool
 
-    init(newMLSBody: String, housesBody: String, supportsListingWrites: Bool, listingWriteError: Error?) {
+    init(
+        newMLSBody: String,
+        housesBody: String,
+        supportsListingWrites: Bool,
+        listingWriteError: Error?,
+        formattingValidationWriteError: Error? = nil
+    ) {
         self.newMLSBody = newMLSBody
         self.housesBody = housesBody
         self.supportsListingWrites = supportsListingWrites
         self.listingWriteError = listingWriteError
+        self.formattingValidationWriteError = formattingValidationWriteError
     }
 
     func checkRequiredNotes() async throws -> RequiredNotes {
@@ -200,6 +233,13 @@ private final class FakeSetupNotesService: NotesChecking, @unchecked Sendable {
     func verifyListingWriteSupport() async throws {
         if let listingWriteError {
             throw listingWriteError
+        }
+    }
+
+    func writeFormattingValidationNote() async throws {
+        didWriteFormattingValidationNote = true
+        if let formattingValidationWriteError {
+            throw formattingValidationWriteError
         }
     }
 

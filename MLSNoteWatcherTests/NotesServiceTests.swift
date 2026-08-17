@@ -97,6 +97,39 @@ final class NotesServiceTests: XCTestCase {
         XCTAssertFalse(runner.commands.contains { $0.hasPrefix("setBody:") })
     }
 
+    func testNativeUIAutomationWritesFormattingValidationNote() async throws {
+        let runner = FakeAppleScriptRunner(responses: [
+            "resetValidationNote:MLS Note Watcher Formatting Validation": "validation-id"
+        ])
+        let writer = FakeNativeNotesWriter()
+        let service = NotesService(
+            scriptRunner: runner,
+            writingMode: .nativeUIAutomation,
+            nativeWriter: writer
+        )
+
+        try await service.writeFormattingValidationNote()
+
+        XCTAssertEqual(runner.commands, ["resetValidationNote:MLS Note Watcher Formatting Validation"])
+        XCTAssertEqual(writer.insertions.count, 1)
+        XCTAssertEqual(writer.insertions[0].title, "MLS Note Watcher Formatting Validation")
+        XCTAssertEqual(writer.insertions[0].listings, [.fixture()])
+    }
+
+    func testNativeFormattingRequiredModeRejectsFormattingValidationNote() async {
+        let runner = FakeAppleScriptRunner(responses: [:])
+        let service = NotesService(scriptRunner: runner, writingMode: .nativeFormattingRequired)
+
+        do {
+            try await service.writeFormattingValidationNote()
+            XCTFail("Expected formatting verification error")
+        } catch NotesServiceError.nativeFormattingNotVerified {
+            XCTAssertTrue(runner.commands.isEmpty)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
     func testDefaultModeUsesVerifiedNativeUIAutomation() {
         let service = NotesService(scriptRunner: FakeAppleScriptRunner(responses: [:]))
 

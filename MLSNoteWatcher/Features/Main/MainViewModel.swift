@@ -5,6 +5,7 @@ protocol NotesChecking: NotesServicing {
     var supportsListingWrites: Bool { get }
     func checkRequiredNotes() async throws -> RequiredNotes
     func verifyListingWriteSupport() async throws
+    func writeFormattingValidationNote() async throws
 }
 
 extension NotesService: NotesChecking {}
@@ -38,6 +39,7 @@ final class MainViewModel: ObservableObject {
     @Published private(set) var housesMLSCount = 0
     @Published private(set) var isCheckingSetup = false
     @Published private(set) var isProcessing = false
+    @Published private(set) var isWritingValidationNote = false
     @Published private(set) var statusMessage = "Check setup to begin."
     @Published private(set) var lastSummary: ProcessingSummary?
 
@@ -46,7 +48,7 @@ final class MainViewModel: ObservableObject {
     }
 
     var isWorking: Bool {
-        isCheckingSetup || isProcessing
+        isCheckingSetup || isProcessing || isWritingValidationNote
     }
 
     private let credentialStore: CredentialStoring
@@ -79,6 +81,22 @@ final class MainViewModel: ObservableObject {
         formattingConfirmationStore.isConfirmed = isConfirmed
         notesFormattingConfirmed = isConfirmed
         updateReadyMessageIfNeeded()
+    }
+
+    func writeValidationNote() async {
+        guard !isWorking else { return }
+
+        isWritingValidationNote = true
+        defer { isWritingValidationNote = false }
+
+        do {
+            try await notesService.writeFormattingValidationNote()
+            formattingConfirmationStore.isConfirmed = false
+            notesFormattingConfirmed = false
+            statusMessage = "Validation note written. Check it in Apple Notes, then enable Validation note checked."
+        } catch {
+            statusMessage = error.localizedDescription
+        }
     }
 
     func checkSetup() async {

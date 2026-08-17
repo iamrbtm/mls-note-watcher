@@ -67,6 +67,7 @@ enum NotesServiceError: Error, Equatable, LocalizedError {
 final class NotesService: NotesServicing {
     static let newMLSTitle = "NEW MLS Numbers"
     static let housesTitle = "Houses we like"
+    static let formattingValidationTitle = "MLS Note Watcher Formatting Validation"
 
     private let scriptRunner: AppleScriptRunning
     private let writingMode: NotesWritingMode
@@ -133,6 +134,26 @@ final class NotesService: NotesServicing {
             .joined(separator: "\n")
 
         try await setBody(noteID: noteID, html: updatedBody)
+    }
+
+    func writeFormattingValidationNote() async throws {
+        guard supportsListingWrites else {
+            throw NotesServiceError.nativeFormattingNotVerified
+        }
+
+        let noteID = try await scriptRunner.run(.resetValidationNote(title: Self.formattingValidationTitle))
+        let listing = Self.formattingValidationListing
+
+        if writingMode == .nativeUIAutomation {
+            try await nativeWriter.prependListings([listing], toNoteTitled: Self.formattingValidationTitle)
+            return
+        }
+
+        let validationHTML = [
+            "<div>\(htmlEscape(Self.formattingValidationTitle))</div>",
+            noteHTML(for: listing)
+        ].joined(separator: "\n")
+        try await setBody(noteID: noteID, html: validationHTML)
     }
 
     func replaceNewMLSBody(_ body: String) async throws {
@@ -204,9 +225,63 @@ final class NotesService: NotesServicing {
     private func htmlAttributeEscape(_ value: String) -> String {
         htmlEscape(value).replacingOccurrences(of: "\"", with: "&quot;")
     }
+
+    private static var formattingValidationListing: PropertyListing {
+        PropertyListing(
+            mlsNumber: "3260120",
+            listingID: "7353146",
+            address: "2789 Highway 12 N",
+            city: "Chapmansboro",
+            state: "TN",
+            postalCode: "37035",
+            listPrice: Decimal(349900),
+            bedrooms: Decimal(4),
+            bathrooms: Decimal(3),
+            realtracsURL: URL(string: "https://www.realtracs.com/listings/7353146")!
+        )
+    }
 }
 
 private extension AppleScriptCommand {
+    static func resetValidationNote(title: String) -> AppleScriptCommand {
+        let titleLiteral = appleScriptLiteral(title)
+        let bodyLiteral = appleScriptLiteral("<div>\(title)</div>")
+        return AppleScriptCommand(
+            script: """
+            tell application "Notes"
+                set matches to {}
+                repeat with candidateNote in notes
+                    if (name of candidateNote as text) is \(titleLiteral) then
+                        set end of matches to candidateNote
+                    end if
+                end repeat
+                if (count of matches) is greater than 1 then error "Found more than one Notes note titled \(title)."
+                if (count of matches) is 0 then
+                    set targetFolder to missing value
+                    repeat with candidateAccount in accounts
+                        repeat with candidateFolder in folders of candidateAccount
+                            if (name of candidateFolder as text) is "Notes" then
+                                set targetFolder to candidateFolder
+                                exit repeat
+                            end if
+                        end repeat
+                        if targetFolder is not missing value then exit repeat
+                    end repeat
+                    if targetFolder is missing value then error "Could not find a Notes folder named Notes."
+                    set validationNote to make new note at targetFolder with properties {name:\(titleLiteral), body:\(bodyLiteral)}
+                else
+                    set validationNote to item 1 of matches
+                    set body of validationNote to \(bodyLiteral)
+                end if
+                show validationNote
+                activate
+                return id of validationNote as text
+            end tell
+            """,
+            testKey: "resetValidationNote:\(title)"
+        )
+    }
+
     static func findNoteIDs(title: String) -> AppleScriptCommand {
         let titleLiteral = appleScriptLiteral(title)
         return AppleScriptCommand(

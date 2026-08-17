@@ -64,13 +64,30 @@ struct MainView: View {
                 }
             }
 
-            HStack {
-                Button {
-                    Task { await viewModel.checkSetup() }
-                } label: {
-                    Label("Check Setup", systemImage: "checkmark.shield")
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Button {
+                        Task { await viewModel.checkSetup() }
+                    } label: {
+                        Label("Check Setup", systemImage: "checkmark.shield")
+                    }
+                    .disabled(viewModel.isWorking)
+
+                    Button {
+                        Task { await viewModel.writeValidationNote() }
+                    } label: {
+                        Label("Write Validation Note", systemImage: "checklist")
+                    }
+                    .disabled(viewModel.isWorking || !viewModel.notesFormattingReady)
+
+                    Spacer()
+
+                    Button {
+                        openSettings()
+                    } label: {
+                        Label("Settings", systemImage: "gearshape")
+                    }
                 }
-                .disabled(viewModel.isWorking)
 
                 Button {
                     Task { await viewModel.processNewHouses() }
@@ -79,14 +96,6 @@ struct MainView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(!viewModel.canProcess)
-
-                Spacer()
-
-                Button {
-                    openSettings()
-                } label: {
-                    Label("Settings", systemImage: "gearshape")
-                }
             }
 
             if viewModel.isWorking {
