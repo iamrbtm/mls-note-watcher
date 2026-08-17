@@ -63,3 +63,36 @@ Those are not exposed by the supported Notes AppleScript dictionary. To satisfy 
 2. add an isolated Accessibility/UI-scripting path inside `NotesService`, document why it is necessary, request Accessibility permission, and validate against a temporary note before touching the real shared note.
 
 Do not run the HTML fallback against the real `Houses we like` note as the final production mechanism unless the user explicitly accepts HTML-body formatting as a fallback.
+
+## Accessibility/UI Scripting Spike
+
+Additional spike date: 2026-08-17.
+
+Confirmed:
+
+- `System Events` reports `UI elements enabled` as `true` on this Mac.
+- Notes exposes `Format > Checklist` through the menu bar.
+- Notes exposes `Edit > Add Link...` through the menu bar.
+- UI scripting can create and edit uniquely named temporary notes without touching the production notes.
+
+Temporary notes used:
+
+- `MLS Note Watcher Test 2026-08-17 0004`
+- `MLS Note Watcher UI Test 2026-08-17 0019`
+- `MLS Note Watcher Link Dialog Test 2026-08-17 0020`
+- `MLS Note Watcher CmdK Link Test 2026-08-17 0021`
+
+Observed limitations:
+
+- Notes exposes menu bar items through Accessibility, but reported zero Accessibility windows in this shell-driven session. The editor view was not addressable as a normal window/control tree.
+- Raw `System Events` `keystroke` input did not preserve the house emoji; future UI scripts should paste Unicode text through the pasteboard instead of typing it.
+- `Format > Checklist` produced list-like HTML when read through the Notes `body` property. The `body` representation alone is not enough evidence that the item is a native checklist with preserved checked state.
+- `Edit > Add Link...` and `Command-K` attempts did not produce an `href` in the returned Notes `body`; focus/selection did not land reliably in the editor.
+
+Next investigation path:
+
+1. Use a visible, user-observed temporary note session rather than assuming editor focus from AppleScript.
+2. Paste Unicode text through the pasteboard.
+3. Use deterministic keyboard selection only after confirming cursor placement in the temporary note.
+4. Verify native checklist state from the visible Notes UI, not only from the `body` HTML.
+5. Verify the Realtracs link by clicking/tapping the visible `MLS <number>` text in the temporary note.
