@@ -110,11 +110,14 @@ Implemented production path:
 
 1. `NotesService` defaults to `NotesWritingMode.nativeUIAutomation`.
 2. `AXNativeNotesWriter` verifies Accessibility permission, opens the exact target note through Notes Apple Events, targets the `AXTextArea`, removes previous `NEW ` marker text by selecting only the marker ranges and pressing Delete, places the insertion point after the note title, inserts a native checklist line, and applies the Realtracs URL through Notes' own Add Link UI.
-3. The HTML-body writer remains available only as an explicit fallback mode for isolated testing.
+3. The SwiftUI workflow requires the persisted `Validation note checked` confirmation before processing live notes, because Notes does not expose enough rich formatting state for a reliable automated checklist assertion.
+4. The HTML-body writer remains available only as an explicit fallback mode for isolated testing.
 
 Next validation path:
 
 1. Run `Check Setup` from the built app and confirm `Notes formatting` reports `Write enabled`; if Accessibility permission is missing, the app now requests the macOS prompt before failing that row.
-2. Run one controlled end-to-end pass with a known test MLS number in `NEW MLS Numbers`.
-3. Visually confirm the inserted real-note entry is below the note title and is a native checklist item. The first validation note, `MLS Note Watcher Formatting Validation 2026-08-17 1045`, was user-confirmed to open the direct Realtracs URL from the visible `MLS 3260120` text.
-4. Confirm older entries no longer show `NEW`, and existing checked/unchecked items plus existing links in `Houses we like` remain intact.
+2. Visually confirm the validation note has a native checklist item. The first validation note, `MLS Note Watcher Formatting Validation 2026-08-17 1045`, was user-confirmed to open the direct Realtracs URL from the visible `MLS 3260120` text.
+3. Enable `Validation note checked` in the app.
+4. Run one controlled end-to-end pass with a known test MLS number in `NEW MLS Numbers`.
+5. Visually confirm the inserted real-note entry is below the note title and is a native checklist item.
+6. Confirm older entries no longer show `NEW`, and existing checked/unchecked items plus existing links in `Houses we like` remain intact.

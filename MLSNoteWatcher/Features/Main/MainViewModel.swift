@@ -9,12 +9,31 @@ protocol NotesChecking: NotesServicing {
 
 extension NotesService: NotesChecking {}
 
+protocol NotesFormattingConfirmationStoring: AnyObject {
+    var isConfirmed: Bool { get set }
+}
+
+final class UserDefaultsNotesFormattingConfirmationStore: NotesFormattingConfirmationStoring {
+    private let defaults: UserDefaults
+    private let key = "notesFormattingValidationConfirmed"
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    var isConfirmed: Bool {
+        get { defaults.bool(forKey: key) }
+        set { defaults.set(newValue, forKey: key) }
+    }
+}
+
 @MainActor
 final class MainViewModel: ObservableObject {
     @Published private(set) var hasToken = false
     @Published private(set) var apifyReady = false
     @Published private(set) var notesReady = false
     @Published private(set) var notesFormattingReady = false
+    @Published private(set) var notesFormattingConfirmed: Bool
     @Published private(set) var newMLSCount = 0
     @Published private(set) var housesMLSCount = 0
     @Published private(set) var isCheckingSetup = false
@@ -23,7 +42,7 @@ final class MainViewModel: ObservableObject {
     @Published private(set) var lastSummary: ProcessingSummary?
 
     var canProcess: Bool {
-        apifyReady && notesReady && notesFormattingReady && !isCheckingSetup && !isProcessing
+        apifyReady && notesReady && notesFormattingReady && notesFormattingConfirmed && !isCheckingSetup && !isProcessing
     }
 
     var isWorking: Bool {
@@ -33,12 +52,14 @@ final class MainViewModel: ObservableObject {
     private let credentialStore: CredentialStoring
     private let connectionTester: ApifyConnectionTesting
     private let notesService: NotesChecking
+    private let formattingConfirmationStore: NotesFormattingConfirmationStoring
     private let processorFactory: (String, NotesServicing) -> PropertyProcessing
 
     init(
         credentialStore: CredentialStoring = KeychainService(),
         connectionTester: ApifyConnectionTesting = ApifyUserConnectionTester(),
         notesService: NotesChecking = NotesService(),
+        formattingConfirmationStore: NotesFormattingConfirmationStoring = UserDefaultsNotesFormattingConfirmationStore(),
         processorFactory: @escaping (String, NotesServicing) -> PropertyProcessing = { token, notesService in
             PropertyProcessor(
                 notesService: notesService,
@@ -49,7 +70,15 @@ final class MainViewModel: ObservableObject {
         self.credentialStore = credentialStore
         self.connectionTester = connectionTester
         self.notesService = notesService
+        self.formattingConfirmationStore = formattingConfirmationStore
+        self.notesFormattingConfirmed = formattingConfirmationStore.isConfirmed
         self.processorFactory = processorFactory
+    }
+
+    func setNotesFormattingConfirmed(_ isConfirmed: Bool) {
+        formattingConfirmationStore.isConfirmed = isConfirmed
+        notesFormattingConfirmed = isConfirmed
+        updateReadyMessageIfNeeded()
     }
 
     func checkSetup() async {
@@ -59,6 +88,8 @@ final class MainViewModel: ObservableObject {
         defer { isCheckingSetup = false }
 
         var messages: [String] = []
+        notesFormattingConfirmed = formattingConfirmationStore.isConfirmed
+
         do {
             try await notesService.verifyListingWriteSupport()
             notesFormattingReady = true
@@ -89,7 +120,11 @@ final class MainViewModel: ObservableObject {
             messages.append(error.localizedDescription)
         }
 
-        if apifyReady && notesReady && notesFormattingReady {
+        if apifyReady && notesReady && notesFormattingReady && !notesFormattingConfirmed {
+            messages.append("Confirm Notes formatting validation before processing.")
+        }
+
+        if apifyReady && notesReady && notesFormattingReady && notesFormattingConfirmed {
             statusMessage = "Ready. \(newMLSCount) MLS number\(newMLSCount == 1 ? "" : "s") waiting."
         } else {
             statusMessage = messages.joined(separator: " ")
@@ -109,6 +144,11 @@ final class MainViewModel: ObservableObject {
         guard notesService.supportsListingWrites else {
             notesFormattingReady = false
             statusMessage = NotesServiceError.nativeFormattingNotVerified.localizedDescription
+            return
+        }
+
+        guard notesFormattingConfirmed else {
+            statusMessage = "Confirm Notes formatting validation before processing."
             return
         }
 
@@ -156,5 +196,15 @@ final class MainViewModel: ObservableObject {
             "unresolved \(summary.unresolved)",
             "failed \(summary.failed)"
         ].joined(separator: ", ") + "."
+    }
+
+    private func updateReadyMessageIfNeeded() {
+        guard apifyReady && notesReady && notesFormattingReady else { return }
+
+        if notesFormattingConfirmed {
+            statusMessage = "Ready. \(newMLSCount) MLS number\(newMLSCount == 1 ? "" : "s") waiting."
+        } else {
+            statusMessage = "Confirm Notes formatting validation before processing."
+        }
     }
 }

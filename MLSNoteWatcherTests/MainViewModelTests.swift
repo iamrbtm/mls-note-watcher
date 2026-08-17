@@ -35,6 +35,7 @@ final class MainViewModelTests: XCTestCase {
                 supportsListingWrites: true,
                 listingWriteError: nil
             ),
+            formattingConfirmationStore: FakeFormattingConfirmationStore(isConfirmed: true),
             processorFactory: { token, _ in
                 XCTAssertEqual(token, "token-123")
                 return processor
@@ -69,6 +70,74 @@ final class MainViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.notesFormattingReady)
         XCTAssertTrue(viewModel.statusMessage.contains("Accessibility permission is required"))
     }
+
+    func testSetupRequiresManualFormattingConfirmationBeforeProcessing() async {
+        let confirmationStore = FakeFormattingConfirmationStore(isConfirmed: false)
+        let viewModel = MainViewModel(
+            credentialStore: FakeCredentialStore(token: "token-123"),
+            connectionTester: FakeConnectionTester(),
+            notesService: FakeSetupNotesService(
+                newMLSBody: "3171067",
+                housesBody: "MLS 3260120",
+                supportsListingWrites: true,
+                listingWriteError: nil
+            ),
+            formattingConfirmationStore: confirmationStore,
+            processorFactory: { _, _ in FakeProcessor(summary: ProcessingSummary()) }
+        )
+
+        await viewModel.checkSetup()
+
+        XCTAssertFalse(viewModel.canProcess)
+        XCTAssertTrue(viewModel.notesFormattingReady)
+        XCTAssertFalse(viewModel.notesFormattingConfirmed)
+        XCTAssertTrue(viewModel.statusMessage.contains("Confirm Notes formatting validation"))
+    }
+
+    func testManualFormattingConfirmationPersistsAndEnablesProcessingWhenSetupIsReady() async {
+        let confirmationStore = FakeFormattingConfirmationStore(isConfirmed: false)
+        let viewModel = MainViewModel(
+            credentialStore: FakeCredentialStore(token: "token-123"),
+            connectionTester: FakeConnectionTester(),
+            notesService: FakeSetupNotesService(
+                newMLSBody: "3171067",
+                housesBody: "MLS 3260120",
+                supportsListingWrites: true,
+                listingWriteError: nil
+            ),
+            formattingConfirmationStore: confirmationStore,
+            processorFactory: { _, _ in FakeProcessor(summary: ProcessingSummary()) }
+        )
+
+        await viewModel.checkSetup()
+        viewModel.setNotesFormattingConfirmed(true)
+
+        XCTAssertTrue(viewModel.notesFormattingConfirmed)
+        XCTAssertTrue(confirmationStore.isConfirmed)
+        XCTAssertTrue(viewModel.canProcess)
+    }
+
+    func testProcessRequiresManualFormattingConfirmationWhenCalledDirectly() async {
+        let processor = FakeProcessor(summary: ProcessingSummary(added: 1, existing: 0, unresolved: 0, failed: 0))
+        let viewModel = MainViewModel(
+            credentialStore: FakeCredentialStore(token: "token-123"),
+            connectionTester: FakeConnectionTester(),
+            notesService: FakeSetupNotesService(
+                newMLSBody: "3171067",
+                housesBody: "",
+                supportsListingWrites: true,
+                listingWriteError: nil
+            ),
+            formattingConfirmationStore: FakeFormattingConfirmationStore(isConfirmed: false),
+            processorFactory: { _, _ in processor }
+        )
+
+        await viewModel.checkSetup()
+        await viewModel.processNewHouses()
+
+        XCTAssertFalse(processor.didProcess)
+        XCTAssertEqual(viewModel.statusMessage, "Confirm Notes formatting validation before processing.")
+    }
 }
 
 private final class FakeCredentialStore: CredentialStoring {
@@ -93,6 +162,14 @@ private final class FakeCredentialStore: CredentialStoring {
 
 private struct FakeConnectionTester: ApifyConnectionTesting {
     func testConnection(apiToken: String) async throws {}
+}
+
+private final class FakeFormattingConfirmationStore: NotesFormattingConfirmationStoring {
+    var isConfirmed: Bool
+
+    init(isConfirmed: Bool) {
+        self.isConfirmed = isConfirmed
+    }
 }
 
 private final class FakeSetupNotesService: NotesChecking, @unchecked Sendable {

@@ -72,12 +72,15 @@ In this Codex sandbox, the test command requires unsandboxed execution because m
 4. Run `Check Setup`; if macOS prompts for Accessibility, enable MLS Note Watcher in System Settings > Privacy & Security > Accessibility.
 5. Confirm the two required notes exist uniquely.
 6. Run `Check Setup` again and confirm all setup rows pass.
-7. Add a test MLS number to `NEW MLS Numbers`.
-8. Click `Process New Houses`.
+7. Confirm the validation note formatting in Apple Notes, then enable `Validation note checked`.
+8. Add a test MLS number to `NEW MLS Numbers`.
+9. Click `Process New Houses`.
 
 The app will not process unless the required notes are uniquely identifiable and an Apify token is stored.
 
 The app uses native Apple Notes UI automation for listing writes. It refuses to process if Accessibility permission is missing, because that permission is required to place the cursor in the Notes body without rewriting the whole note.
+
+The app also refuses to process until `Validation note checked` is enabled. Use that only after visually confirming the validation note has a native Apple Notes checklist row and the visible MLS number opens the direct Realtracs URL.
 
 ## Expected Notes Entry
 
@@ -98,6 +101,7 @@ The supported-AppleScript implementation still includes an HTML-body fallback fo
 
 - Apple Notes permission denied: grant automation permission for MLS Note Watcher in macOS Privacy & Security settings, then run `Check Setup` again.
 - Accessibility permission denied: `Check Setup` should trigger the macOS prompt. Enable MLS Note Watcher in System Settings > Privacy & Security > Accessibility, quit and reopen the app, then run `Check Setup` again.
+- Formatting confirmation required: visually confirm the validation note checklist/link behavior in Apple Notes, then enable `Validation note checked`.
 - Duplicate note names: rename duplicates so exactly one note is named `NEW MLS Numbers` and exactly one note is named `Houses we like`.
 - Missing Apify token: open Settings, save the token, and use `Test Connection`.
 - Apify authentication failure: update the token in Settings.

@@ -25,11 +25,25 @@ struct MainView: View {
                         value: viewModel.notesFormattingReady ? "Write enabled" : "Verification required",
                         isReady: viewModel.notesFormattingReady
                     )
+                    statusRow(
+                        title: "Formatting confirmation",
+                        value: viewModel.notesFormattingConfirmed ? "Confirmed" : "Required",
+                        isReady: viewModel.notesFormattingConfirmed
+                    )
                     Divider()
                     HStack(spacing: 24) {
                         metric(title: "Waiting", value: viewModel.newMLSCount)
                         metric(title: "Saved", value: viewModel.housesMLSCount)
                     }
+                    Toggle(
+                        isOn: Binding(
+                            get: { viewModel.notesFormattingConfirmed },
+                            set: { viewModel.setNotesFormattingConfirmed($0) }
+                        )
+                    ) {
+                        Label("Validation note checked", systemImage: "checklist.checked")
+                    }
+                    .disabled(viewModel.isWorking)
                 }
                 .padding(.vertical, 4)
             }
