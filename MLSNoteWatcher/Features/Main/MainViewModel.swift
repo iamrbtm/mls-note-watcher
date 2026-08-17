@@ -174,6 +174,15 @@ final class MainViewModel: ObservableObject {
         defer { isProcessing = false }
 
         do {
+            do {
+                try await notesService.verifyListingWriteSupport()
+                notesFormattingReady = true
+            } catch {
+                notesFormattingReady = false
+                statusMessage = error.localizedDescription
+                return
+            }
+
             try await connectionTester.testConnection(apiToken: token)
             apifyReady = true
             try await refreshNotesStatus()

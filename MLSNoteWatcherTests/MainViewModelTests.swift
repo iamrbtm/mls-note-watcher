@@ -139,6 +139,33 @@ final class MainViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.statusMessage, "Confirm Notes formatting validation before processing.")
     }
 
+    func testProcessReverifiesNotesFormattingBeforeApifyWork() async {
+        let connectionTester = FakeConnectionTester()
+        let processor = FakeProcessor(summary: ProcessingSummary(added: 1, existing: 0, unresolved: 0, failed: 0))
+        let notesService = FakeSetupNotesService(
+            newMLSBody: "3171067",
+            housesBody: "",
+            supportsListingWrites: true,
+            listingWriteError: nil
+        )
+        let viewModel = MainViewModel(
+            credentialStore: FakeCredentialStore(token: "token-123"),
+            connectionTester: connectionTester,
+            notesService: notesService,
+            formattingConfirmationStore: FakeFormattingConfirmationStore(isConfirmed: true),
+            processorFactory: { _, _ in processor }
+        )
+
+        await viewModel.checkSetup()
+        notesService.listingWriteError = NotesServiceError.accessibilityPermissionRequired
+        await viewModel.processNewHouses()
+
+        XCTAssertEqual(connectionTester.testedTokens, ["token-123"])
+        XCTAssertFalse(processor.didProcess)
+        XCTAssertFalse(viewModel.notesFormattingReady)
+        XCTAssertTrue(viewModel.statusMessage.contains("Accessibility permission is required"))
+    }
+
     func testWriteValidationNoteClearsConfirmationUntilUserChecksIt() async {
         let confirmationStore = FakeFormattingConfirmationStore(isConfirmed: true)
         let notesService = FakeSetupNotesService(
@@ -223,8 +250,12 @@ private final class FakeCredentialStore: CredentialStoring {
     }
 }
 
-private struct FakeConnectionTester: ApifyConnectionTesting {
-    func testConnection(apiToken: String) async throws {}
+private final class FakeConnectionTester: ApifyConnectionTesting, @unchecked Sendable {
+    private(set) var testedTokens: [String] = []
+
+    func testConnection(apiToken: String) async throws {
+        testedTokens.append(apiToken)
+    }
 }
 
 private final class FakeFormattingConfirmationStore: NotesFormattingConfirmationStoring {
@@ -238,7 +269,7 @@ private final class FakeFormattingConfirmationStore: NotesFormattingConfirmation
 private final class FakeSetupNotesService: NotesChecking, @unchecked Sendable {
     private let newMLSBody: String
     private let housesBody: String
-    private let listingWriteError: Error?
+    var listingWriteError: Error?
     private let formattingValidationWriteError: Error?
     private let formattingValidationWriteDelay: (() async -> Void)?
     private(set) var didWriteFormattingValidationNote = false

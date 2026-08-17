@@ -1,6 +1,7 @@
 # Apify Investigation
 
 Initial documentation check performed on 2026-08-16.
+Refreshed against the official Apify Actor API pages on 2026-08-17.
 
 Actor:
 
@@ -35,4 +36,3 @@ Next phase:
 2. Make one manual request with a test MLS number.
 3. Save a sanitized JSON fixture without secrets.
 4. Update `ApifyListingDecoder` to match all confirmed field names.
-

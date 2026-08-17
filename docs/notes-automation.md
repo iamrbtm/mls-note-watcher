@@ -46,7 +46,7 @@ Observed limitations:
 - reading note HTML for existing output content
 - writing note HTML after the target note is uniquely identified, only when `NotesWritingMode.htmlBodyFallback` is explicitly selected
 
-The implementation intentionally does not silently claim native checklist support. The default `NotesWritingMode.nativeFormattingRequired` refuses listing writes with `NotesServiceError.nativeFormattingNotVerified`. The HTML writer can prepend formatted listing content and include an anchor in the source HTML, but it is an isolated fallback path for testing or explicit user acceptance, not the production default.
+The implementation intentionally does not silently claim native checklist support. The default production path is `NotesWritingMode.nativeUIAutomation`, which requires Accessibility readiness plus manual validation-note confirmation before listing writes. `NotesWritingMode.nativeFormattingRequired` remains available as a safety mode that refuses listing writes with `NotesServiceError.nativeFormattingNotVerified`. The HTML writer can prepend formatted listing content and include an anchor in the source HTML, but it is an isolated fallback path for testing or explicit user acceptance, not the production default.
 
 ## Remaining Production Gate
 
