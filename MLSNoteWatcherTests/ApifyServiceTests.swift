@@ -5,7 +5,7 @@ final class ApifyServiceTests: XCTestCase {
     func testResolveBuildsActorRequestWithRealtracsSearchURL() async throws {
         let httpClient = FakeHTTPClient(
             data: """
-            [{"mlsNumber":"3171067","url":"https://www.realtracs.com/listings/7353146"}]
+            [{"mls_number":"3171067","url":"https://www.realtracs.com/listings/7353146"}]
             """.data(using: .utf8)!,
             statusCode: 200
         )

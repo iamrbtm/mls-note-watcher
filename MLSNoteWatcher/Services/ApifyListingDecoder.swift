@@ -14,12 +14,12 @@ enum ApifyListingDecoder {
         }
 
         guard let url = item.realtracsURL, isValidRealtracsListingURL(url) else {
-            throw ApifyListingDecodingError.invalidRealtracsURL(item.url ?? item.realtracsURLString ?? "")
+            throw ApifyListingDecodingError.invalidRealtracsURL(item.url ?? "")
         }
 
         return PropertyListing(
             mlsNumber: mlsNumber,
-            listingID: item.listingID,
+            listingID: item.listingID.map(String.init),
             address: item.address,
             city: item.city,
             state: item.state,
@@ -49,43 +49,54 @@ enum ApifyListingDecoder {
 
 private struct ApifyListingDTO: Decodable {
     let mlsNumber: String?
-    let listingID: String?
+    let listingID: Int?
     let address: String?
-    let city: String?
-    let state: String?
-    let postalCode: String?
+    let addressLine2: String?
     let listPrice: Decimal?
     let bedrooms: Decimal?
     let bathrooms: Decimal?
     let url: String?
-    let realtracsURLString: String?
 
     var normalizedMLSNumber: String? {
         mlsNumber
     }
 
     var realtracsURL: URL? {
-        if let url, let parsed = URL(string: url) {
-            return parsed
-        }
-        if let realtracsURLString, let parsed = URL(string: realtracsURLString) {
-            return parsed
-        }
-        return nil
+        guard let url, let parsed = URL(string: url) else { return nil }
+        return parsed
+    }
+
+    var city: String? {
+        guard let addressLine2 else { return nil }
+        let parts = addressLine2.components(separatedBy: ",")
+        guard parts.count >= 2 else { return nil }
+        return parts[0].trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var state: String? {
+        guard let addressLine2 else { return nil }
+        let parts = addressLine2.components(separatedBy: ",")
+        guard parts.count >= 2 else { return nil }
+        let tail = parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
+        let tokens = tail.components(separatedBy: .whitespaces)
+        return tokens.first.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    var postalCode: String? {
+        guard let addressLine2 else { return nil }
+        let tokens = addressLine2.components(separatedBy: .whitespaces)
+        return tokens.last.flatMap { $0.isEmpty ? nil : $0 }
     }
 
     enum CodingKeys: String, CodingKey {
-        case mlsNumber
-        case listingID
+        case mlsNumber = "mls_number"
+        case listingID = "listing_id"
         case address
-        case city
-        case state
-        case postalCode
-        case listPrice
-        case bedrooms
-        case bathrooms
+        case addressLine2 = "address_line2"
+        case listPrice = "list_price"
+        case bedrooms = "beds"
+        case bathrooms = "baths"
         case url
-        case realtracsURLString = "realtracsURL"
     }
 }
 
