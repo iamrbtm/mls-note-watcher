@@ -32,5 +32,36 @@ final class ApifyDecodingTests: XCTestCase {
 
         XCTAssertThrowsError(try ApifyListingDecoder.decodeExactListing(from: data, mlsNumber: "3171067"))
     }
-}
 
+    func testRejectsRealtracsSearchURLInsteadOfDirectListingURL() {
+        let data = """
+        [{"mlsNumber":"3171067","url":"https://www.realtracs.com/listings/search?mlsNumbers=3171067"}]
+        """.data(using: .utf8)!
+
+        XCTAssertThrowsError(try ApifyListingDecoder.decodeExactListing(from: data, mlsNumber: "3171067"))
+    }
+
+    func testAcceptsDirectRealtracsListingURL() {
+        let data = """
+        [{"mlsNumber":"3171067","url":"https://www.realtracs.com/listings/7353146"}]
+        """.data(using: .utf8)!
+
+        XCTAssertNoThrow(try ApifyListingDecoder.decodeExactListing(from: data, mlsNumber: "3171067"))
+    }
+
+    func testRejectsRealtracsListingsPathWithoutNumericID() {
+        let data = """
+        [{"mlsNumber":"3171067","url":"https://www.realtracs.com/listings"}]
+        """.data(using: .utf8)!
+
+        XCTAssertThrowsError(try ApifyListingDecoder.decodeExactListing(from: data, mlsNumber: "3171067"))
+    }
+
+    func testRejectsRealtracsURLWithNonNumericID() {
+        let data = """
+        [{"mlsNumber":"3171067","url":"https://www.realtracs.com/listings/abc"}]
+        """.data(using: .utf8)!
+
+        XCTAssertThrowsError(try ApifyListingDecoder.decodeExactListing(from: data, mlsNumber: "3171067"))
+    }
+}

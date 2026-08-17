@@ -32,9 +32,18 @@ enum ApifyListingDecoder {
     }
 
     private static func isValidRealtracsListingURL(_ url: URL) -> Bool {
-        guard url.scheme == "https" else { return false }
-        guard url.host == "www.realtracs.com" || url.host == "realtracs.com" else { return false }
-        return url.pathComponents.contains("listings") && url.pathComponents.count >= 3
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            return false
+        }
+        guard components.scheme == "https" else { return false }
+        guard components.host == "www.realtracs.com" || components.host == "realtracs.com" else {
+            return false
+        }
+
+        let pathComponents = components.path.split(separator: "/").map(String.init)
+        guard pathComponents.count == 2 else { return false }
+        guard pathComponents[0] == "listings" else { return false }
+        return pathComponents[1].allSatisfy(\.isNumber) && !pathComponents[1].isEmpty
     }
 }
 
